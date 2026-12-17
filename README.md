@@ -111,6 +111,9 @@ def create_location():
 - Uspeh: JSON objekat ili lista (`user.to_dict()` i slično).
 - Greška: `{"message": "Opis greške na srpskom"}` sa odgovarajućim statusom:
   400 neispravni podaci, 401 nije prijavljen, 403 nema pravo, 404 ne postoji, 409 već postoji, 429 blokiran.
+- Greške validacije (400 i 409) imaju i polje `errors` sa porukama po poljima, npr.
+  `{"message": "Podaci nisu ispravni.", "errors": {"email": "Email nije u ispravnom formatu."}}`;
+  frontend ih prikazuje ispod odgovarajućih polja. Zajednička pravila su u `backend/app/utils/validation.py`.
 - Validacija se radi **i na frontendu i na backendu**.
 
 ### Zajednički frontend fajlovi
