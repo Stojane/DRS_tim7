@@ -13,11 +13,15 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Ako server kaze 401 (token istekao ili je na crnoj listi), izloguj korisnika
+// Ako server kaze 401 (token istekao ili je na crnoj listi), izloguj korisnika.
+// Izuzetak je sama prijava: tamo 401 znaci "pogresna lozinka" i poruku prikazuje forma.
+const NO_REDIRECT_URLS = ['/auth/login', '/auth/register']
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && localStorage.getItem(TOKEN_KEY)) {
+    const isAuthForm = NO_REDIRECT_URLS.includes(err.config?.url)
+    if (err.response?.status === 401 && !isAuthForm && localStorage.getItem(TOKEN_KEY)) {
       localStorage.removeItem(TOKEN_KEY)
       window.location.href = '/login'
     }

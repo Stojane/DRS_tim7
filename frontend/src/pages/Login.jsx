@@ -1,10 +1,92 @@
 // Prijava - zadužen: Feki
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { errorMessage } from '../api/client'
+import { useAuth } from '../context/AuthContext'
+import { validateEmail } from '../utils/validation'
+
 export default function Login() {
+  const { user, loading, login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  // Posle uspesne registracije Register salje {registered, email}
+  const registered = location.state?.registered
+  const [email, setEmail] = useState(location.state?.email || '')
+  const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  // Vec prijavljen korisnik ide na pocetnu
+  if (loading) return <div className="page">Učitavanje...</div>
+  if (user) return <Navigate to="/" replace />
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setServerError('')
+
+    const errs = {}
+    const emailError = validateEmail(email)
+    if (emailError) errs.email = emailError
+    if (!password) errs.password = 'Lozinka je obavezno polje.'
+    setErrors(errs)
+    if (Object.keys(errs).length > 0) return
+
+    setSubmitting(true)
+    try {
+      await login(email.trim(), password)
+      navigate('/', { replace: true })
+    } catch (err) {
+      // 401 = pogresni podaci, 429 = nalog privremeno blokiran (poruka sa servera kaze koliko minuta)
+      setErrors(err.response?.data?.errors || {})
+      setServerError(errorMessage(err))
+      setPassword('')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <div className="page">
-      <div className="card">
+      <div className="card form-card">
         <h2>Prijava</h2>
-        <p className="todo">TODO (Feki): forma email + lozinka, useAuth().login(), poruka o blokadi posle 3 promašaja.</p>
+        {registered && !serverError && (
+          <div className="alert alert-success">Registracija je uspešna. Sada se možete prijaviti.</div>
+        )}
+        {serverError && <div className="alert alert-error">{serverError}</div>}
+
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="field">
+            <label htmlFor="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })) }}
+            />
+            {errors.email && <span className="error">{errors.email}</span>}
+          </div>
+          <div className="field">
+            <label htmlFor="password">Lozinka</label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: undefined })) }}
+            />
+            {errors.password && <span className="error">{errors.password}</span>}
+          </div>
+
+          <button className="btn" type="submit" disabled={submitting}>
+            {submitting ? 'Prijava...' : 'Prijavi se'}
+          </button>
+        </form>
+
+        <p className="muted">
+          Nemate nalog? <Link to="/register">Registrujte se</Link>
+        </p>
       </div>
     </div>
   )
