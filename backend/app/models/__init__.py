@@ -1,0 +1,3 @@
+"""Svi modeli se importuju ovde, da bi ih db.create_all() video.
+Kad napravis novi model (npr. Location), dodaj ga u ovaj fajl."""
+from .user import Gender, Role, User  # noqa: F401
