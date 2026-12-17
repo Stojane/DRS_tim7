@@ -14,6 +14,10 @@ flask-jwt-extended = "*"
 flask-sock = "*"
 redis = "*"
 python-dotenv = "*"
+# greenlet 3.2.5+ nema gotov paket za Windows + Python 3.9 (trazi C++ kompajler), 3.2.4 ima
+greenlet = "==3.2.4"
+# click na Windows-u trazi colorama (lock je pravljen na Linux-u pa je ne bi uvukao sam)
+colorama = "*"
 
 [dev-packages]
 

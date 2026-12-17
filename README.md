@@ -11,7 +11,7 @@ Projekat iz predmeta Distribuirani računarski sistemi 2026/2027, tim 7.
 
 ## Pokretanje (Windows, PowerShell)
 
-Potrebno: Python 3.9 (pyenv), pipenv, **Node.js 22.12 ili noviji** (Vite 8 to zahteva; npr. Node 24 LTS), Docker Desktop.
+Potrebno: Python 3.9 (pyenv), pipenv **2025.0.4** (poslednja verzija koja radi sa Python-om 3.9), **Node.js 22.12 ili noviji** (Vite 8 to zahteva; npr. Node 24 LTS), Docker Desktop.
 
 **1. MySQL i Redis** (iz korena projekta, Docker Desktop mora biti upaljen):
 
@@ -28,12 +28,16 @@ Iz MySQL Workbench-a: host `localhost`, port iz `MYSQL_HOST_PORT`, korisnik `drs
 **2. Backend:**
 
 ```
+python -m pip install pipenv==2025.0.4
 cd backend
 copy .env.example .env
-pipenv install
-pipenv run flask seed
-pipenv run flask run
+python -m pipenv install
+python -m pipenv run flask seed
+python -m pipenv run flask run
 ```
+
+Pipenv uvek pokrećemo kao `python -m pipenv ...` (iz Python-a 3.9), jer noviji pipenv traži Python 3.10+.
+U Pipfile-u je `greenlet` zaključan na 3.2.4, jer novije verzije nemaju gotov paket za Windows + Python 3.9.
 
 Provera: http://localhost:5000/api/health mora da vrati `"database": "ok"` i `"redis": "ok"`.
 
@@ -52,12 +56,12 @@ Aplikacija: http://localhost:5173
 
 | Komanda | Šta radi |
 |---|---|
-| `pipenv run flask init-db` | pravi tabele koje ne postoje |
-| `pipenv run flask seed` | pravi tabele i dodaje test naloge |
-| `pipenv run flask reset-db` | **briše sve** i pravi tabele ponovo (kad se promeni postojeći model) |
+| `python -m pipenv run flask init-db` | pravi tabele koje ne postoje |
+| `python -m pipenv run flask seed` | pravi tabele i dodaje test naloge |
+| `python -m pipenv run flask reset-db` | **briše sve** i pravi tabele ponovo (kad se promeni postojeći model) |
 
 Tabele pravimo sa `db.create_all()`, kao na vežbama. `create_all` ne menja postojeću tabelu,
-pa kad neko doda kolonu u postojeći model, svi pokrenu `flask reset-db` pa `flask seed`.
+pa kad neko doda kolonu u postojeći model, svi pokrenu `reset-db` pa `seed`.
 
 ## Test nalozi
 
@@ -73,7 +77,7 @@ Svi imaju lozinku `Test1234!` (definisano u `backend/app/seed.py`).
 Za proveru **stvarnog slanja mejlova** (obavezno na odbrani, Mailpit nije dovoljan) upiši svoju pravu adresu
 u `DEMO_EMAIL` u `backend/.env` i pokreni `flask seed`: dobićeš ribolovca sa tom adresom.
 
-Kad napravite lokacije, ocene i komentare, dopunite `seed.py` da na KT dođemo sa pripremljenim podacima.
+Kad napravite lokacije, ocene i komentare, dopunite `seed.py` da imamo pripremljene podatke za testiranje i odbranu.
 
 ## Dogovori (važe za sve)
 
@@ -111,9 +115,9 @@ def create_location():
 
 ### Zajednički frontend fajlovi
 
-Stranicu uređuje samo njen vlasnik. Ostali prave zasebnu komponentu u `frontend/src/components/`, a vlasnik je ubacuje:
-Dimitrijev `AuthorRequestButton` ide u Vladimirov `Profile.jsx`; Vladimirovi `RatingStars` i `FavoriteButton`
-i Dimitrijev `Comments` idu u Urošev `LocationDetail.jsx`.
+Stranicu uređuje samo onaj ko je zadužen za nju. Ostali prave zasebnu komponentu u `frontend/src/components/`,
+a zaduženi je ubacuje: `AuthorRequestButton` ide u `Profile.jsx`, a `RatingStars`, `FavoriteButton` i `Comments`
+idu u `LocationDetail.jsx`.
 
 ### Izmena profila
 
@@ -141,46 +145,32 @@ Ovo je dosledno i sistem ostaje konzistentan, kako asistent traži.
 
 ### API rute
 
-| Metoda | Ruta | Ko | Zadužen |
-|---|---|---|---|
-| POST | `/api/auth/register` | svi | Feki |
-| POST | `/api/auth/login` | svi | Feki |
-| POST | `/api/auth/logout` | prijavljen | Feki |
-| GET | `/api/auth/me` | prijavljen | Feki (već radi) |
-| GET / PUT | `/api/users/me` | prijavljen | Vladimir |
-| PUT | `/api/users/me/image` | prijavljen | Vladimir |
-| GET | `/api/users/<id>/image` | prijavljen | Vladimir |
-| GET | `/api/admin/users` | ADMIN | Vladimir |
-| DELETE | `/api/admin/users/<id>` | ADMIN | Vladimir |
-| POST | `/api/locations/<id>/rating` | prijavljen, ne vlasnik | Vladimir |
-| POST / DELETE | `/api/locations/<id>/favorite` | prijavljen | Vladimir |
-| GET | `/api/users/me/favorites` | prijavljen | Vladimir |
-| POST | `/api/author-requests` | FISHERMAN | Dimitrije |
-| GET | `/api/author-requests/me` | prijavljen | Dimitrije |
-| GET | `/api/author-requests` | ADMIN | Dimitrije |
-| POST | `/api/author-requests/<id>/approve` | ADMIN | Dimitrije |
-| POST | `/api/author-requests/<id>/reject` | ADMIN | Dimitrije |
-| WS | `/ws/admin?token=<JWT>` | ADMIN | Dimitrije |
-| GET / POST | `/api/locations/<id>/comments` | prijavljen | Dimitrije |
-| GET | `/api/locations` | prijavljen | Uroš |
-| GET | `/api/locations/<id>` | prijavljen | Uroš |
-| POST | `/api/locations` | AUTHOR | Uroš |
-| PUT / DELETE | `/api/locations/<id>` | vlasnik | Uroš |
-| GET / PUT | `/api/locations/<id>/image` | GET svi, PUT vlasnik | Uroš |
-
-## Podela posla za KT1 (sreda, 23. decembar)
-
-KT1 = prve tri celine specifikacije: autentifikacija, upravljanje korisnicima, upravljanje ribolovnim lokacijama.
-
-| Član | Zaduženje (backend + frontend) |
-|---|---|
-| Feki | registracija, prijava (JWT), heširanje lozinke, Redis brojanje pokušaja i blokada, odjava (crna lista), zaštita ruta i uloga; forme za registraciju i prijavu |
-| Vladimir | svoj profil i slika profila, admin pregled i brisanje korisnika, ocene i omiljene lokacije |
-| Dimitrije | zahtevi za autora, odobravanje/odbijanje uz razlog, WebSocket obaveštenje adminu, pravi imejl iz zasebnog procesa (`multiprocessing`), osnovni komentari |
-| Uroš | model lokacije sa svim poljima, validacije, slika, dodavanje/izmena/brisanje uz proveru vlasnika, lista i detalji lokacija, povezivanje ocena, omiljenih i komentara na stranici detalja |
-
-Svaki fajl koji neko treba da popuni ima na vrhu komentar sa imenom i TODO listom.
-**Uroš prvo pravi model `Location`**, jer ocene, omiljene i komentari zavise od tabele `locations`.
+| Metoda | Ruta | Ko |
+|---|---|---|
+| POST | `/api/auth/register` | svi |
+| POST | `/api/auth/login` | svi |
+| POST | `/api/auth/logout` | prijavljen |
+| GET | `/api/auth/me` | prijavljen |
+| GET / PUT | `/api/users/me` | prijavljen |
+| PUT | `/api/users/me/image` | prijavljen |
+| GET | `/api/users/<id>/image` | prijavljen |
+| GET | `/api/admin/users` | ADMIN |
+| DELETE | `/api/admin/users/<id>` | ADMIN |
+| POST | `/api/locations/<id>/rating` | prijavljen, ne vlasnik |
+| POST / DELETE | `/api/locations/<id>/favorite` | prijavljen |
+| GET | `/api/users/me/favorites` | prijavljen |
+| POST | `/api/author-requests` | FISHERMAN |
+| GET | `/api/author-requests/me` | prijavljen |
+| GET | `/api/author-requests` | ADMIN |
+| POST | `/api/author-requests/<id>/approve` | ADMIN |
+| POST | `/api/author-requests/<id>/reject` | ADMIN |
+| WS | `/ws/admin?token=<JWT>` | ADMIN |
+| GET / POST | `/api/locations/<id>/comments` | prijavljen |
+| GET | `/api/locations` | prijavljen |
+| GET | `/api/locations/<id>` | prijavljen |
+| POST | `/api/locations` | AUTHOR |
+| PUT / DELETE | `/api/locations/<id>` | vlasnik |
+| GET / PUT | `/api/locations/<id>/image` | GET svi, PUT vlasnik |
 
 ## Rad sa Git-om
 
