@@ -175,6 +175,43 @@ Ovo je dosledno i sistem ostaje konzistentan, kako asistent traži.
 | PUT / DELETE | `/api/locations/<id>` | vlasnik |
 | GET / PUT | `/api/locations/<id>/image` | GET svi, PUT vlasnik |
 
+## Autentifikacija: izabrane vrednosti i obrazloženje
+
+Specifikacija ostavlja timu da izabere trajanje tokena i TTL vrednosti u Redis-u. Ovo su naše vrednosti i razlozi.
+
+| Šta | Vrednost | Gde |
+|---|---|---|
+| Trajanje JWT tokena | 60 min | `JWT_ACCESS_MINUTES` u `backend/.env` |
+| Dozvoljeni neuspeli pokušaji | 3 | `MAX_FAILED_LOGINS` u `backend/app/routes/auth.py` |
+| Brojač neuspelih pokušaja | Redis `login_fail:<email>`, TTL 900 s (15 min) | isto |
+| Blokada prijave | Redis `login_block:<email>`, TTL 900 s (15 min) | `BLOCK_SECONDS` |
+| Crna lista posle odjave | Redis `jwt_blacklist:<jti>`, TTL = preostalo trajanje tokena | `/api/auth/logout` |
+
+**JWT, 60 minuta.** Kraći token je bezbedniji (ukraden token brže prestaje da važi), a duži je udobniji jer
+korisnik ređe mora ponovo da se prijavi. Sat vremena je dovoljno za normalan rad u aplikaciji, a nije predugo.
+Ne koristimo refresh token da bi sistem ostao jednostavan: kad token istekne, server vrati 401,
+frontend obriše token i pošalje korisnika na prijavu. Od korisničkih podataka token sadrži samo ID (uz standardna JWT polja, poput `exp` i `jti`), a ulogu uvek čitamo
+iz baze, jer admin može da promeni ulogu dok je token još važeći.
+
+**3 pokušaja i blokada 15 minuta.** Tri pokušaja ostavljaju mesta za slučajnu grešku u kucanju, a blokada od
+15 minuta usporava pogađanje lozinke, a da korisnik ne čeka predugo. Posle trećeg neuspešnog pokušaja,
+dok brojač važi, prijava se blokira na 15 minuta.
+- Brojač je po emailu i važi 15 minuta od prvog promašaja. Posle toga sam ističe, pa stari promašaji ne ostaju zauvek.
+- Na treći promašaj pravi se ključ blokade sa TTL-om od 15 minuta, a brojač se briše.
+  Kad ključ istekne, Redis ga sam obriše i prijava je ponovo moguća. Ne treba nam nikakav posao koji "odblokira" naloge.
+- Blokada se proverava pre lozinke, pa tokom blokade ni tačna lozinka ne pomaže. Server vraća 429 i broj sekundi do kraja blokade.
+- Uspešna prijava briše brojač.
+- Za pogrešan email i pogrešnu lozinku poruka je ista ("Pogrešan email ili lozinka."), da se ne bi moglo saznati
+  koji emailovi postoje u sistemu. Zato se brojač vodi i za email koji ne postoji.
+
+**Odjava i crna lista.** JWT se ne može "povući" sa servera, pa pri odjavi upisujemo njegov `jti` (jedinstveni ID tokena)
+u Redis. Svaki zaštićeni zahtev proverava da li je token na crnoj listi. TTL ključa je jednak vremenu koje je tokenu
+ostalo do isteka (zaokruženo naviše). Posle toga token ionako ne važi, pa Redis sam briše ključ. Stari zapisi automatski ističu, pa se ne gomilaju trajno.
+
+**Lozinke** se čuvaju samo kao heš (`werkzeug.security`, scrypt), nikad kao tekst. Pravila: 8 do 128 karaktera,
+bar jedno slovo i bar jedna cifra. Ista pravila proveravaju i frontend (`frontend/src/utils/validation.js`)
+i backend (`backend/app/utils/validation.py`).
+
 ## Rad sa Git-om
 
 - Svako radi na svojoj grani: `feature/auth`, `feature/users`, `feature/author-requests`, `feature/locations`.
