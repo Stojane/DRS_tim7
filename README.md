@@ -1,6 +1,6 @@
 # Platforma za razmenu ribolovnih lokacija i ulova
 
-Projekat iz predmeta Distribuirani računarski sistemi 2026/2027, tim 7.
+Web aplikacija za razmenu ribolovnih lokacija i evidenciju ulova. Projekat iz predmeta Distribuirani računarski sistemi 2026/2027, tim 7.
 
 | Komponenta | Tehnologija | Folder |
 |---|---|---|
@@ -60,8 +60,8 @@ Aplikacija: http://localhost:5173
 | `python -m pipenv run flask seed` | pravi tabele i dodaje test naloge |
 | `python -m pipenv run flask reset-db` | **briše sve** i pravi tabele ponovo (kad se promeni postojeći model) |
 
-Tabele pravimo sa `db.create_all()`, kao na vežbama. `create_all` ne menja postojeću tabelu,
-pa kad neko doda kolonu u postojeći model, svi pokrenu `reset-db` pa `seed`.
+Tabele se kreiraju pomoću `db.create_all()`. Ta metoda ne menja postojeće tabele, pa nakon dodavanja kolone
+u postojeći model treba pokrenuti `reset-db`, a zatim `seed`.
 
 ## Test nalozi
 
@@ -74,25 +74,23 @@ Svi imaju lozinku `Test1234!` (definisano u `backend/app/seed.py`).
 | autor1@drs.test | AUTHOR | objavljuje lokacije |
 | autor2@drs.test | AUTHOR | provera da autor ne može da menja tuđu lokaciju |
 
-Za proveru **stvarnog slanja mejlova** (obavezno na odbrani, Mailpit nije dovoljan) upiši svoju pravu adresu
-u `DEMO_EMAIL` u `backend/.env` i pokreni `flask seed`: dobićeš ribolovca sa tom adresom.
+Za testiranje sa pravom adresom upiši je u `DEMO_EMAIL` u `backend/.env` i pokreni `flask seed`: dodaje se ribolovac sa tom adresom.
+Za stvarno slanje poruka potrebno je podesiti SMTP kroz `MAIL_*` promenljive u `backend/.env`.
 
-Kad napravite lokacije, ocene i komentare, dopunite `seed.py` da imamo pripremljene podatke za testiranje i odbranu.
-
-## Dogovori (važe za sve)
+## Konvencije projekta
 
 ### Uloge
 
 Vrednosti u bazi i API-ju: `FISHERMAN` (ribolovac), `AUTHOR` (autor), `ADMIN`.
 Definisane u `backend/app/models/user.py` (`Role`) i `frontend/src/constants.js` (`ROLES`).
-Nov korisnik je uvek `FISHERMAN`; ulogu ne bira pri registraciji.
+Novi korisnik je uvek `FISHERMAN`; ulogu ne bira pri registraciji.
 
 ### JWT i trenutni korisnik
 
 - Token se šalje u headeru: `Authorization: Bearer <token>` (frontend to radi automatski, `src/api/client.js`).
-- U tokenu je samo ID korisnika (`identity=str(user.id)`).
+- Od korisničkih podataka token sadrži samo ID (`identity=str(user.id)`), uz standardna JWT polja.
 - Ulogu uvek čitamo **iz baze**, ne iz tokena, jer admin može da je promeni dok je token važeći.
-- Na backendu koristiti `backend/app/utils/auth.py`:
+- Zaštita ruta na backendu je u `backend/app/utils/auth.py`:
 
 ```python
 from app.utils.auth import get_current_user, login_required, role_required
@@ -104,7 +102,7 @@ def create_location():
     user = get_current_user()
 ```
 
-- Na frontendu: `const { user } = useAuth()` i `<ProtectedRoute roles={[ROLES.ADMIN]}>`.
+- Na frontendu se koriste `const { user } = useAuth()` i `<ProtectedRoute roles={[ROLES.ADMIN]}>`.
 
 ### Format odgovora
 
@@ -116,11 +114,11 @@ def create_location():
   frontend ih prikazuje ispod odgovarajućih polja. Zajednička pravila su u `backend/app/utils/validation.py`.
 - Validacija se radi **i na frontendu i na backendu**.
 
-### Zajednički frontend fajlovi
+### Organizacija frontenda
 
-Stranicu uređuje samo onaj ko je zadužen za nju. Ostali prave zasebnu komponentu u `frontend/src/components/`,
-a zaduženi je ubacuje: `AuthorRequestButton` ide u `Profile.jsx`, a `RatingStars`, `FavoriteButton` i `Comments`
-idu u `LocationDetail.jsx`.
+Svaka stranica (`frontend/src/pages/`) ima jednog vlasnika. Delovi koji se ubacuju na tuđu stranicu rade se kao
+zasebne komponente u `frontend/src/components/`: `AuthorRequestButton` u `Profile.jsx`, a `RatingStars`,
+`FavoriteButton` i `Comments` u `LocationDetail.jsx`.
 
 ### Izmena profila
 
@@ -137,14 +135,14 @@ Strani ključevi: `user_id`, `location_id`. Svaki novi model dodati u `backend/a
 
 ### Slike
 
-Čuvaju se u bazi kao BLOB (`MEDIUMBLOB`, do 16 MB; asistent je to odobrio), uz kolonu za mimetype.
+Čuvaju se u bazi kao BLOB (`MEDIUMBLOB`, do 16 MB), uz kolonu za mimetype.
 Upload: `multipart/form-data`, polje `image`, maksimalno 5 MB. Prikaz: `GET .../image` vraća sliku.
 
 ### Brisanje korisnika
 
 Kad admin obriše korisnika, brišu se i svi njegovi podaci: lokacije (sa njihovim ocenama, omiljenima i
 komentarima), njegove ocene, omiljene, komentari i zahtevi za autora (`ondelete="CASCADE"`).
-Ovo je dosledno i sistem ostaje konzistentan, kako asistent traži.
+Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 
 ### API rute
 
@@ -177,7 +175,7 @@ Ovo je dosledno i sistem ostaje konzistentan, kako asistent traži.
 
 ## Autentifikacija: izabrane vrednosti i obrazloženje
 
-Specifikacija ostavlja timu da izabere trajanje tokena i TTL vrednosti u Redis-u. Ovo su naše vrednosti i razlozi.
+Specifikacija ne propisuje trajanje tokena ni TTL vrednosti u Redis-u. Izabrane vrednosti i razlozi za njih:
 
 | Šta | Vrednost | Gde |
 |---|---|---|
@@ -188,10 +186,10 @@ Specifikacija ostavlja timu da izabere trajanje tokena i TTL vrednosti u Redis-u
 | Crna lista posle odjave | Redis `jwt_blacklist:<jti>`, TTL = preostalo trajanje tokena | `/api/auth/logout` |
 
 **JWT, 60 minuta.** Kraći token je bezbedniji (ukraden token brže prestaje da važi), a duži je udobniji jer
-korisnik ređe mora ponovo da se prijavi. Sat vremena je dovoljno za normalan rad u aplikaciji, a nije predugo.
+korisnik ređe mora ponovo da se prijavi. Sat vremena je dovoljno za uobičajen rad u aplikaciji, a nije predugo.
 Ne koristimo refresh token da bi sistem ostao jednostavan: kad token istekne, server vrati 401,
 frontend obriše token i pošalje korisnika na prijavu. Od korisničkih podataka token sadrži samo ID (uz standardna JWT polja, poput `exp` i `jti`), a ulogu uvek čitamo
-iz baze, jer admin može da promeni ulogu dok je token još važeći.
+iz baze, jer admin može da je promeni dok je token još važeći.
 
 **3 pokušaja i blokada 15 minuta.** Tri pokušaja ostavljaju mesta za slučajnu grešku u kucanju, a blokada od
 15 minuta usporava pogađanje lozinke, a da korisnik ne čeka predugo. Posle trećeg neuspešnog pokušaja,
@@ -212,9 +210,9 @@ ostalo do isteka (zaokruženo naviše). Posle toga token ionako ne važi, pa Red
 bar jedno slovo i bar jedna cifra. Ista pravila proveravaju i frontend (`frontend/src/utils/validation.js`)
 i backend (`backend/app/utils/validation.py`).
 
-## Rad sa Git-om
+## Git tok rada
 
-- Svako radi na svojoj grani: `feature/auth`, `feature/users`, `feature/author-requests`, `feature/locations`.
+- Svaka celina se radi na svojoj grani: `feature/auth`, `feature/users`, `feature/author-requests`, `feature/locations`.
 - Pre početka rada: `git checkout main`, `git pull`, pa `git checkout feature/...` i `git merge main`.
-- Kad je deo gotov i testiran, spaja se u `main` (pull request ili merge), pa ostali povuku `main`.
-- Fajl `.env` se **nikad** ne commit-uje (lozinke, ključevi); commit-uje se samo `.env.example`.
+- Kad je celina gotova i testirana, spaja se u `main` (pull request ili merge), a ostali povuku `main`.
+- Fajl `.env` se **nikad** ne commit-uje (lozinke, ključevi); u repozitorijum ide samo `.env.example`.
