@@ -1,0 +1,61 @@
+.users-page h1 { font-size: 1.75rem; margin: 0 0 1.25rem; }
+.users-page h2 { font-size: 1.2rem; margin: 0 0 1.25rem; }
+.users-page .btn { font-size: 0.94rem; font-weight: 600; border-radius: 6px; min-height: 40px; }
+.users-page .btn:hover:not(:disabled) { filter: brightness(0.92); }
+.users-page :focus-visible { outline: 3px solid #3693b5; outline-offset: 2px; }
+.users-page .secondary { color: #165d76; background: #fff; border: 1px solid #93b6c4; }
+.users-page .danger-outline { color: #ac241d; background: #fff; border: 1px solid #e9b6b1; }
+.users-page .danger { background: #b3261e; }
+.user-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: flex-end; }
+.user-role { display: inline-block; background: #e5f4f3; color: #156560; font-weight: 600; font-size: 0.85rem; padding: 0.3rem 0.7rem; border-radius: 1rem; }
+
+.profile-layout { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.profile-summary { text-align: center; overflow-wrap: anywhere; }
+.profile-summary h2 { margin: 1.25rem 0 0.65rem; }
+.profile-summary p { margin: 0.65rem 0 0; }
+.profile-photo { display: grid; justify-items: center; gap: 0.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid #e1e9ed; }
+.profile-photo small { color: #546672; }
+.profile-photo [role="status"] { color: #1e6b34; font-size: 0.88rem; }
+.profile-photo .avatar {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  margin: 0.25rem 0 0.65rem;
+  border-radius: 50%;
+  background: #deeff6;
+  color: #155671;
+  font-weight: 600;
+  font-size: 2.5rem;
+  object-fit: cover;
+}
+.profile-form fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
+.profile-form .field { margin-bottom: 1rem; }
+.profile-form label { font-weight: 500; }
+.profile-form input, .profile-form select { min-width: 0; width: 100%; height: 42px; color: inherit; background: #fff; }
+.profile-form [aria-invalid="true"] { border-color: #b3261e; }
+.profile-form .user-actions { padding-top: 1rem; border-top: 1px solid #e1e9ed; }
+
+.user-list { padding: 0; overflow: hidden; }
+.user-list table { width: 100%; border-collapse: collapse; text-align: left; }
+.user-list thead { background: #e5eef2; color: #36586a; font-size: 0.9rem; }
+.user-list :is(th, td) { padding: 1rem; overflow-wrap: anywhere; }
+.user-list th { font-weight: 600; }
+.user-list tbody tr + tr { border-top: 1px solid #e1e9ed; }
+.user-list :is(th, td):last-child { text-align: right; white-space: nowrap; }
+.users-page dialog { border: 0; border-radius: 10px; color: inherit; width: min(420px, 92vw); padding: 1.5rem; overflow-wrap: anywhere; }
+.users-page dialog p { line-height: 1.5; margin-bottom: 1.5rem; }
+.users-page dialog::backdrop { background: rgb(12 33 46 / 55%); }
+
+body:has(.users-page) .navbar { flex-wrap: wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .users-page { margin: 1.25rem auto; }
+  .user-list thead { position: absolute; clip-path: inset(50%); }
+  .user-list :is(table, tbody) { display: block; }
+  .user-list tr { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; padding: 1rem; }
+  .user-list :is(th, td) { padding: 0; }
+  .user-list th, .user-list td:first-of-type { grid-column: 1 / -1; }
+  body:has(.users-page) .navbar { gap: 0.75rem; padding: 0.75rem 1rem; }
+  body:has(.users-page) .navbar .spacer { display: none; }
+}

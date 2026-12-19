@@ -124,6 +124,15 @@ zasebne komponente u `frontend/src/components/`: `AuthorRequestButton` u `Profil
 
 `PUT /api/users/me` menja samo 8 podataka profila. Polja `role`, `id`, `created_at` i lozinku server ignoriše.
 
+Profilna slika može biti JPG ili PNG do 5 MB. Server proverava sadržaj pomoću biblioteke Pillow.
+Nakon preuzimanja izmena u folderu `backend` pokreni `python -m pipenv sync`. Reset baze nije potreban.
+
+Na stranici `/admin/users` administrator može da obriše drugi nalog nakon potvrde. Server zabranjuje
+brisanje sopstvenog naloga i pristup korisnicima bez administratorske uloge (403).
+
+Testovi profila, slika i administracije koriste privremenu SQLite bazu i simuliranu proveru crne liste.
+Iz foldera `backend` pokreni `python -m pipenv run python -m unittest discover -s tests -v`.
+
 ### WebSocket
 
 `/ws/admin?token=<JWT>` proverava token, ADMIN ulogu i crnu listu tokena (odjavljen token ne može da otvori vezu).
