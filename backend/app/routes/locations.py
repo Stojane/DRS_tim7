@@ -1,4 +1,7 @@
-from flask import Blueprint, jsonify, request
+from io import BytesIO
+
+from flask import Blueprint, jsonify, request, send_file
+from ..utils.images import MAX_IMAGE_SIZE, image_type
 
 from ..extensions import db
 from ..models import Location, Role
@@ -104,3 +107,53 @@ def delete_location(location_id):
     db.session.commit()
 
     return jsonify(message="Lokacija je obrisana.")
+@bp.put("/<int:location_id>/image")
+@role_required(Role.AUTHOR)
+def upload_location_image(location_id):
+    location = db.session.get(Location, location_id)
+
+    if location is None:
+        return jsonify(message="Lokacija nije pronađena."), 404
+
+    if location.user_id != get_current_user().id:
+        return jsonify(message="Možete menjati samo sliku svoje lokacije."), 403
+
+    request.max_content_length = MAX_IMAGE_SIZE + 64 * 1024
+    upload = request.files.get("image")
+
+    if not upload or not upload.filename:
+        return jsonify(message="Izaberite sliku lokacije."), 400
+
+    content = upload.read(MAX_IMAGE_SIZE + 1)
+
+    if len(content) > MAX_IMAGE_SIZE:
+        return jsonify(message="Slika može imati najviše 5 MB."), 413
+
+    mimetype = image_type(content)
+
+    if not mimetype or upload.mimetype != mimetype:
+        return jsonify(message="Pošaljite ispravnu JPG ili PNG sliku."), 400
+
+    location.image = content
+    location.image_mimetype = mimetype
+    db.session.commit()
+
+    return jsonify(location.to_dict())
+
+
+@bp.get("/<int:location_id>/image")
+def get_location_image(location_id):
+    location = db.session.get(Location, location_id)
+
+    if location is None or not location.image:
+        return jsonify(message="Slika lokacije nije pronađena."), 404
+
+    response = send_file(
+        BytesIO(location.image),
+        mimetype=location.image_mimetype,
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+
+    return response
