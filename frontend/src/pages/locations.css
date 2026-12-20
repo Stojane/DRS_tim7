@@ -1,0 +1,93 @@
+.location-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.location-heading .btn {
+  text-decoration: none;
+}
+
+.location-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.location-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.location-card:hover {
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+}
+
+.location-card h2 {
+  font-size: 1.2rem;
+}
+
+.location-cover {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.location-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e7eef2;
+  color: #5b6b76;
+}
+.location-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.location-delete {
+  background: #b3261e;
+}
+
+.location-detail-image {
+  width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.location-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.location-info dt {
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
+
+.location-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.location-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.location-checkboxes label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.location-actions {
+  align-items: center;
+}

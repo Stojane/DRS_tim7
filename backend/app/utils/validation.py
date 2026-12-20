@@ -7,7 +7,7 @@ da proveri opet (specifikacija), jer se zahtev moze poslati i mimo forme (Postma
 import re
 from datetime import date, datetime
 
-from ..models import Gender
+from ..models import Difficulty, Gender
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -78,5 +78,88 @@ def validate_profile_fields(data):
     if gender not in Gender.ALL:
         errors["gender"] = "Pol mora biti jedna od vrednosti: M, F, OTHER."
     values["gender"] = gender
+
+    return values, errors
+
+def validate_location_fields(data):
+    """Validira podatke ribolovne lokacije."""
+    errors = {}
+    values = {}
+
+    for key, label, max_len in (
+        ("name", "Naziv lokacije", 150),
+        ("water_type", "Tip vode", 50),
+        ("season", "Sezona", 100),
+        ("time_of_day", "Doba dana", 100),
+        ("equipment_bait", "Oprema i mamci", 10000),
+        ("technique", "Tehnika ribolova", 10000),
+    ):
+        value = clean_str(data, key)
+
+        if not value:
+            errors[key] = f"{label} je obavezno polje."
+        elif len(value) > max_len:
+            errors[key] = f"{label} može imati najviše {max_len} karaktera."
+        else:
+            values[key] = value
+
+    for key, label, minimum, maximum in (
+        ("latitude", "Geografska širina", -90, 90),
+        ("longitude", "Geografska dužina", -180, 180),
+    ):
+        value = data.get(key)
+
+        if type(value) not in (int, float) or not minimum <= value <= maximum:
+            errors[key] = f"{label} mora biti broj između {minimum} i {maximum}."
+        else:
+            values[key] = float(value)
+
+    fish = data.get("target_fish")
+
+    if (
+        not isinstance(fish, list)
+        or not fish
+        or len(fish) > 50
+        or any(
+            not isinstance(item, str)
+            or not item.strip()
+            or len(item.strip()) > 100
+            for item in fish
+        )
+    ):
+        errors["target_fish"] = "Unesite ispravne ciljne vrste riba."
+    else:
+        values["target_fish"] = [item.strip() for item in fish]
+
+    for key, label in (
+        ("trip_duration_minutes", "Trajanje izleta"),
+        ("recommended_anglers", "Broj ribolovaca"),
+    ):
+        value = data.get(key)
+
+        if type(value) is not int or not 1 <= value <= 2147483647:
+            errors[key] = f"{label} mora biti pozitivan ceo broj."
+        else:
+            values[key] = value
+
+    difficulty = clean_str(data, "difficulty")
+
+    if difficulty not in Difficulty.ALL:
+        errors["difficulty"] = "Izaberite ispravnu težinu ribolova."
+    else:
+        values["difficulty"] = difficulty
+
+    for key in (
+        "night_fishing",
+        "free",
+        "child_friendly",
+        "permit_required",
+    ):
+        value = data.get(key, False)
+
+        if not isinstance(value, bool):
+            errors[key] = "Oznaka mora biti logička vrednost."
+        else:
+            values[key] = value
 
     return values, errors
