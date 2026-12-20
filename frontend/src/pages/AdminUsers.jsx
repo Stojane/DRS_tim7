@@ -43,7 +43,7 @@ export default function AdminUsers() {
       setError(errorMessage(err))
     } finally {
       setDeleting(false)
-      dialog.current.close()
+      dialog.current?.close()
     }
   }
 

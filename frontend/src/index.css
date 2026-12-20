@@ -7,7 +7,7 @@
 body { margin: 0; }
 a { color: #1f6f8b; }
 
-.navbar { display: flex; gap: 1rem; align-items: center; padding: 0.75rem 1.5rem; background: #1f6f8b; }
+.navbar { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; gap: 1rem; align-items: center; padding: 0.75rem 1.5rem; background: #1f6f8b; }
 .navbar a, .navbar span { color: #fff; text-decoration: none; }
 .navbar .spacer { flex: 1; }
 .navbar button { background: transparent; color: #fff; border: 1px solid #fff; border-radius: 4px; padding: 0.25rem 0.75rem; cursor: pointer; }

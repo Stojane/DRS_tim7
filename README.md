@@ -130,8 +130,49 @@ Nakon preuzimanja izmena u folderu `backend` pokreni `python -m pipenv sync`. Re
 Na stranici `/admin/users` administrator može da obriše drugi nalog nakon potvrde. Server zabranjuje
 brisanje sopstvenog naloga i pristup korisnicima bez administratorske uloge (403).
 
-Testovi profila, slika i administracije koriste privremenu SQLite bazu i simuliranu proveru crne liste.
-Iz foldera `backend` pokreni `python -m pipenv run python -m unittest discover -s tests -v`.
+### Testovi korisničkih funkcija
+
+Testovi koriste MySQL 8 i simuliraju proveru crne liste tokena. Pokreću se isključivo nad praznom
+bazom `drs_test` na posebnom serveru za testove. Testovi prave i uklanjaju svoje tabele.
+`TEST_DATABASE_URL` je odvojen od `DATABASE_URL`. Iz foldera `backend` u PowerShell-u pokreni
+
+```powershell
+docker run --rm -d --name drs-kt1-test -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=drs_test -e MYSQL_USER=drs_user -e MYSQL_PASSWORD=drs_pass -p 127.0.0.1:13307:3306 mysql:8.0
+docker logs drs-kt1-test
+```
+
+Sačekaj da MySQL prijavi `ready for connections` na portu 3306. Zatim pokreni
+
+```powershell
+$env:TEST_DATABASE_URL = "mysql+mysqlconnector://drs_user:drs_pass@127.0.0.1:13307/drs_test"
+python -m pipenv run python -m unittest discover -s tests -v
+docker stop drs-kt1-test
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+Zaustavljanje uklanja privremeni kontejner i njegove privremene podatke.
+
+### Ocene i omiljene lokacije
+
+U folderu `backend` pokreni `python -m pipenv run flask seed` za nove tabele i primere.
+Postojeći korisnici i lokacije ostaju u bazi. Za samo kreiranje tabela dovoljna je komanda
+`python -m pipenv run flask init-db`. Reset baze nije potreban.
+
+- `POST /api/locations/<id>/rating` očekuje JSON `{"value": 4}`. Dozvoljeni su celi brojevi od 1 do 5.
+  Autor svoje lokacije dobija 403. Složeni primarni ključ `(user_id, location_id)` obezbeđuje
+  jednu ocenu po korisniku i lokaciji. SQLAlchemy koristi MySQL `ON DUPLICATE KEY UPDATE`
+  da nova ocena zameni prethodnu u jednom upitu.
+- `POST` i `DELETE` na `/api/locations/<id>/favorite` dodaju i uklanjaju lokaciju iz omiljenih.
+  Ponovljeni zahtev daje isto stanje. `GET /api/users/me/favorites` vraća samo lokacije
+  trenutnog korisnika, dostupne na stranici `/favorites`. Dodavanje u omiljene je odvojeno
+  od praćenja ulova.
+- Detalji lokacije sadrže `average_rating`, `rating_count`, `my_rating`, `favorite_count`
+  i `is_favorite`. Prosek se računa iz svih važećih ocena i zaokružuje na dve decimale.
+  Bez ocena je `null`. Lični podaci o oceni i omiljenim lokacijama zavise od prijavljenog
+  korisnika, pa taj odgovor ne treba deliti između korisnika u kešu.
+- Za probu se prijavi kao `ribolovac@drs.test`, otvori „Test - Tisa“, izaberi ocenu i dodaj
+  lokaciju u omiljene. Osveži stranicu i proveri listu „Omiljene“. Na nalogu `autor2@drs.test`
+  za istu lokaciju vidi se prosek bez mogućnosti ocenjivanja.
 
 ### WebSocket
 

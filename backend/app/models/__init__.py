@@ -2,3 +2,5 @@
 Kad napravis novi model (npr. Location), dodaj ga u ovaj fajl."""
 from .user import Gender, Role, User  # noqa: F401
 from .location import Difficulty, Location  # noqa: F401
+from .favorite import Favorite  # noqa: F401
+from .rating import Rating  # noqa: F401

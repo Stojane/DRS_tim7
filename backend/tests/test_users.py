@@ -1,4 +1,5 @@
 """Pokretanje iz backend direktorijuma: python -m unittest discover -s tests."""
+import os
 import unittest
 from datetime import date
 from io import BytesIO
@@ -6,17 +7,19 @@ from unittest.mock import patch
 
 from flask_jwt_extended import create_access_token
 from PIL import Image
+from sqlalchemy import inspect
+from sqlalchemy.engine import make_url
 
 from app import create_app
 from app.config import Config
 from app.extensions import db
-from app.models import Role, User
-from app.routes.users import MAX_IMAGE_SIZE
+from app.models import Favorite, Rating, Role, User
+from app.utils.images import MAX_IMAGE_SIZE
 
 
 class TestConfig(Config):
     TESTING = True
-    SQLALCHEMY_DATABASE_URI = "sqlite://"
+    SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL")
     JWT_SECRET_KEY = "test-only-key-for-isolated-user-tests"
 
 
@@ -29,7 +32,17 @@ def picture(fmt):
 class UserTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        uri = TestConfig.SQLALCHEMY_DATABASE_URI
+        if not uri:
+            raise RuntimeError("Podesite TEST_DATABASE_URL za praznu MySQL bazu drs_test.")
+        url = make_url(uri)
+        if (url.get_backend_name() != "mysql" or url.database != "drs_test"
+                or url.query or url == make_url(Config.SQLALCHEMY_DATABASE_URI)):
+            raise RuntimeError("Testovi zahtevaju zasebnu MySQL bazu drs_test.")
         cls.app = create_app(TestConfig)
+        with cls.app.app_context():
+            if inspect(db.engine).get_table_names():
+                raise RuntimeError("Test baza mora biti prazna.")
 
     def setUp(self):
         self.client = self.app.test_client()
@@ -39,6 +52,7 @@ class UserTests(unittest.TestCase):
         self.headers = {}
         with self.app.app_context():
             db.create_all()
+            self.addCleanup(self.remove_test_tables)
             for index, role in enumerate(Role.ALL, 1):
                 db.session.add(User(
                     id=index, role=role, first_name="Ana", last_name="Anić",
@@ -52,7 +66,7 @@ class UserTests(unittest.TestCase):
         self.user = self.headers[Role.FISHERMAN]
         self.admin = self.headers[Role.ADMIN]
 
-    def tearDown(self):
+    def remove_test_tables(self):
         with self.app.app_context():
             db.session.remove()
             db.drop_all()
@@ -72,6 +86,8 @@ class UserTests(unittest.TestCase):
         for method, path in [
             ("GET", "users/me"), ("PUT", "users/me"), ("PUT", "users/me/image"),
             ("GET", "users/1/image"), ("GET", "admin/users"), ("DELETE", "admin/users/1"),
+            ("POST", "locations/1/rating"), ("POST", "locations/1/favorite"),
+            ("DELETE", "locations/1/favorite"), ("GET", "users/me/favorites"),
         ]:
             with self.subTest(path=path, method=method):
                 response = self.client.open("/api/" + path, method=method)
@@ -157,3 +173,85 @@ class UserTests(unittest.TestCase):
         self.assertEqual(self.client.delete("/api/admin/users/1", headers=self.admin).status_code, 404)
         self.assertEqual(self.client.get("/api/users/me", headers=self.user).status_code, 401)
         self.assertEqual(len(self.client.get("/api/admin/users", headers=self.admin).json), 2)
+
+    def create_location(self):
+        response = self.client.post("/api/locations", headers=self.headers[Role.AUTHOR], json={
+            "name": "Dunav", "latitude": 45, "longitude": 19, "water_type": "Reka",
+            "target_fish": ["Šaran"], "season": "Leto", "time_of_day": "Jutro",
+            "trip_duration_minutes": 180, "difficulty": "BEGINNER", "recommended_anglers": 2,
+            "equipment_bait": "Štap", "technique": "Sa obale",
+        })
+        self.assertEqual(response.status_code, 201)
+        return "/api/locations/" + str(response.json["id"])
+
+    def test_rating_validation_and_ownership(self):
+        path = self.create_location()
+        rate = path + "/rating"
+        response = self.client.post(rate, headers=self.headers[Role.AUTHOR], json={"value": 5})
+        self.assertEqual(response.status_code, 403)
+        invalid = [{"value": v} for v in [True, 0, 6, 2.5, "3", None]]
+        for data in [[], {}] + invalid:
+            with self.subTest(data=data):
+                self.assertEqual(self.client.post(rate, headers=self.user, json=data).status_code, 400)
+        self.assertIsNone(self.client.get(path, headers=self.user).json["average_rating"])
+
+    def test_rating_replaces_previous_and_updates_average(self):
+        path = self.create_location()
+        for value in [1, 5]:
+            response = self.client.post(path + "/rating", headers=self.user, json={"value": value})
+            self.assertEqual(response.json, {"rating_count": 1, "my_rating": value, "average_rating": value})
+        self.client.post(path + "/rating", headers=self.admin, json={"value": 2})
+        details = self.client.get(path, headers=self.user).json
+        self.assertEqual(details["average_rating"], 3.5)
+        self.assertEqual(details["rating_count"], 2)
+        self.assertEqual(details["my_rating"], 5)
+        self.assertIsNone(self.client.get(path, headers=self.headers[Role.AUTHOR]).json["my_rating"])
+
+    def test_favorites_are_personal_and_unique(self):
+        path = self.create_location()
+        url = path + "/favorite"
+        favorites = "/api/users/me/favorites"
+        for _ in range(2):
+            result = self.client.post(url, headers=self.user)
+            self.assertEqual(result.json, {"favorite_count": 1, "is_favorite": True})
+        self.assertEqual(self.client.get(favorites, headers=self.admin).json, [])
+        self.assertFalse(self.client.get(path, headers=self.admin).json["is_favorite"])
+        self.client.post(url, headers=self.admin)
+        for _ in range(2):
+            result = self.client.delete(url, headers=self.user)
+            self.assertEqual(result.json, {"favorite_count": 1, "is_favorite": False})
+        self.assertEqual(self.client.get(favorites, headers=self.user).json, [])
+        self.assertEqual([row["name"] for row in self.client.get(favorites, headers=self.admin).json],
+                         ["Dunav"])
+
+    def test_delete_user_and_author_cascades(self):
+        path = self.create_location()
+        for headers in [self.user, self.admin]:
+            self.client.post(path + "/favorite", headers=headers)
+            self.client.post(path + "/rating", headers=headers, json={"value": 4})
+        self.assertEqual(self.client.delete("/api/admin/users/1", headers=self.admin).status_code, 200)
+        details = self.client.get(path, headers=self.admin).json
+        self.assertEqual(details["rating_count"], 1)
+        self.assertEqual(details["favorite_count"], 1)
+        self.assertEqual(self.client.delete("/api/admin/users/2", headers=self.admin).status_code, 200)
+        self.assertEqual(self.client.get(path, headers=self.admin).status_code, 404)
+        with self.app.app_context():
+            self.assertEqual(Rating.query.count(), 0)
+            self.assertEqual(Favorite.query.count(), 0)
+        for suffix in ["/rating", "/favorite"]:
+            response = self.client.post(path + suffix, headers=self.admin, json={"value": 5})
+            self.assertEqual(response.status_code, 404)
+
+    def test_location_deletion_preserves_other_favorites(self):
+        first = self.create_location()
+        second = self.create_location()
+        for path in [first, second]:
+            self.client.post(path + "/favorite", headers=self.user)
+            self.client.post(path + "/rating", headers=self.user, json={"value": 3})
+        response = self.client.delete(first, headers=self.headers[Role.AUTHOR])
+        self.assertEqual(response.status_code, 200)
+        favorites = self.client.get("/api/users/me/favorites", headers=self.user).json
+        self.assertEqual([item["id"] for item in favorites], [int(second.split("/")[-1])])
+        with self.app.app_context():
+            self.assertEqual(Rating.query.count(), 1)
+            self.assertEqual(Favorite.query.count(), 1)
