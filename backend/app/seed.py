@@ -1,15 +1,8 @@
 """Komande za bazu i test podatke.
 
-    flask init-db    -> pravi tabele koje ne postoje (db.create_all, kao u vezbi 3)
-    flask reset-db   -> BRISE sve tabele i pravi ih ponovo (koristiti kad se promeni model)
-    flask seed       -> dodaje zajednicke test naloge (ako ne postoje)
-
-Test nalozi (svi imaju lozinku TEST_PASSWORD ispod):
-    admin@drs.test     ADMIN
-    ribolovac@drs.test FISHERMAN
-    autor1@drs.test    AUTHOR
-    autor2@drs.test    AUTHOR     (drugi autor - za proveru da ne moze da menja tudju lokaciju)
-    DEMO_EMAIL iz .env FISHERMAN  (opciono, stvarna adresa za proveru slanja mejlova)
+    flask init-db    -> pravi tabele koje ne postoje
+    flask reset-db   -> brise sve tabele i pravi ih ponovo
+    flask seed       -> dodaje test naloge i lokacije
 """
 import os
 from datetime import date
@@ -17,7 +10,7 @@ from datetime import date
 import click
 
 from .extensions import db
-from .models import Gender, Role, User
+from .models import Difficulty, Gender, Location, Role, User
 
 TEST_PASSWORD = "Test1234!"
 
@@ -26,6 +19,20 @@ TEST_USERS = [
     ("ribolovac@drs.test", "Pera", "Perić", Gender.MALE, Role.FISHERMAN),
     ("autor1@drs.test", "Marko", "Marković", Gender.MALE, Role.AUTHOR),
     ("autor2@drs.test", "Jovana", "Jovanović", Gender.FEMALE, Role.AUTHOR),
+]
+
+TEST_LOCATIONS = [
+    ("autor1@drs.test", "Test - Dunav", 45.25, 19.85,
+     "Reka", ["Šaran", "Som"], Difficulty.BEGINNER),
+
+    ("autor1@drs.test", "Test - Fruškogorsko jezero", 45.15, 19.75,
+     "Jezero", ["Šaran", "Karaš"], Difficulty.INTERMEDIATE),
+
+    ("autor2@drs.test", "Test - Kanal", 45.30, 19.85,
+     "Kanal", ["Smuđ", "Štuka"], Difficulty.ADVANCED),
+
+    ("autor2@drs.test", "Test - Tisa", 45.60, 20.10,
+     "Reka", ["Som", "Šaran"], Difficulty.INTERMEDIATE),
 ]
 
 
@@ -47,12 +54,17 @@ def register_commands(app):
         db.create_all()
         created = 0
         users = list(TEST_USERS)
+
         demo_email = os.getenv("DEMO_EMAIL", "").strip()
         if demo_email:
-            users.append((demo_email, "Demo", "Ribolovac", Gender.MALE, Role.FISHERMAN))
+            users.append(
+                (demo_email, "Demo", "Ribolovac", Gender.MALE, Role.FISHERMAN)
+            )
+
         for email, first, last, gender, role in users:
             if User.query.filter_by(email=email).first():
                 continue
+
             u = User(
                 first_name=first,
                 last_name=last,
@@ -67,5 +79,47 @@ def register_commands(app):
             u.set_password(TEST_PASSWORD)
             db.session.add(u)
             created += 1
+
         db.session.commit()
         click.echo(f"Dodato test korisnika: {created}")
+
+        created_locations = 0
+
+        for email, name, lat, lon, water, fish, difficulty in TEST_LOCATIONS:
+            author = User.query.filter_by(
+                email=email, role=Role.AUTHOR
+            ).first()
+
+            if author is None:
+                continue
+
+            if Location.query.filter_by(
+                user_id=author.id, name=name
+            ).first():
+                continue
+
+            location = Location(
+                user_id=author.id,
+                name=name,
+                latitude=lat,
+                longitude=lon,
+                water_type=water,
+                target_fish=fish,
+                season="Proleće i leto",
+                time_of_day="Jutro",
+                trip_duration_minutes=180,
+                difficulty=difficulty,
+                recommended_anglers=2,
+                equipment_bait="Štap, najlon i mamci",
+                technique="Ribolov sa obale",
+                night_fishing=False,
+                free=False,
+                child_friendly=True,
+                permit_required=True,
+            )
+
+            db.session.add(location)
+            created_locations += 1
+
+        db.session.commit()
+        click.echo(f"Dodato test lokacija: {created_locations}")
