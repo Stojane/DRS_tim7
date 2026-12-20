@@ -75,3 +75,19 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.location-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.location-checkboxes label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.location-actions {
+  align-items: center;
+}
