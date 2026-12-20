@@ -7,6 +7,7 @@ from ..extensions import db
 from ..models import Location, Role
 from ..utils.auth import get_current_user, login_required, role_required
 from ..utils.validation import validate_location_fields
+from .feedback import favorite_summary, rating_summary
 
 bp = Blueprint("locations", __name__, url_prefix="/api/locations")
 
@@ -30,6 +31,9 @@ def get_location(location_id):
         return jsonify(message="Lokacija nije pronađena."), 404
 
     result = location.to_dict()
+    user_id = get_current_user().id
+    result.update(rating_summary(location_id, user_id))
+    result.update(favorite_summary(location_id, user_id))
     result["author"] = {
         "id": location.author.id,
         "first_name": location.author.first_name,

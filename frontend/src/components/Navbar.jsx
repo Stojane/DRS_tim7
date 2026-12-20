@@ -15,6 +15,7 @@ export default function Navbar() {
     <nav className="navbar">
       <Link to="/">🎣 Ribolovne lokacije</Link>
       <Link to="/locations">Lokacije</Link>
+      {user && <Link to="/favorites">Omiljene</Link>}
       {user?.role === ROLES.AUTHOR && <Link to="/locations/new">Nova lokacija</Link>}
       {user?.role === ROLES.ADMIN && <Link to="/admin/users">Korisnici</Link>}
       {user?.role === ROLES.ADMIN && <Link to="/admin/author-requests">Zahtevi</Link>}

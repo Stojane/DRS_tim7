@@ -47,7 +47,6 @@
 .users-page dialog p { line-height: 1.5; margin-bottom: 1.5rem; }
 .users-page dialog::backdrop { background: rgb(12 33 46 / 55%); }
 
-body:has(.users-page) .navbar { flex-wrap: wrap; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .users-page { margin: 1.25rem auto; }

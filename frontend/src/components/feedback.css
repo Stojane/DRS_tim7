@@ -1,0 +1,26 @@
+.location-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0 1rem;
+  border-bottom: 1px solid #dce6ec;
+}
+.rating, .favorite-action { display: grid; justify-items: start; gap: 0.4rem; }
+.rating-stars { display: flex; }
+.rating-stars button {
+  background: transparent;
+  border: none;
+  color: #996000;
+  font-size: 1.8rem;
+  padding: 0;
+  width: 40px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.rating-stars button:is(:hover, :focus-visible) { background: #fff1d4; border-radius: 4px; }
+.rating-stars button:disabled { cursor: wait; }
+.favorite-card { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.favorite-card h2 { font-size: 1.2rem; margin: 0.5rem 0; }
+.favorite-card .favorite-action { margin-top: auto; }

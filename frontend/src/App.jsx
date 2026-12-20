@@ -5,6 +5,7 @@ import { ROLES } from './constants'
 import { AuthProvider } from './context/AuthContext'
 import AdminAuthorRequests from './pages/AdminAuthorRequests'
 import AdminUsers from './pages/AdminUsers'
+import Favorites from './pages/Favorites'
 import Home from './pages/Home'
 import LocationDetail from './pages/LocationDetail'
 import LocationForm from './pages/LocationForm'
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
 
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
 
           <Route path="/locations" element={<ProtectedRoute><Locations /></ProtectedRoute>} />
           <Route path="/locations/new" element={<ProtectedRoute roles={[ROLES.AUTHOR]}><LocationForm /></ProtectedRoute>} />

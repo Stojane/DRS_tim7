@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import FavoriteButton from '../components/FavoriteButton'
+import RatingStars from '../components/RatingStars'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, locationImageUrl } from '../utils/locations'
@@ -109,6 +111,11 @@ export default function LocationDetail() {
             className="location-detail-image"
           />
         )}
+
+        <div className="location-feedback" key={location.id}>
+          <RatingStars location={location} />
+          <FavoriteButton location={location} />
+        </div>
 
         <dl className="location-info">
           {fields.map(([label, value]) => (

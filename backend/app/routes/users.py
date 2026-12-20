@@ -1,20 +1,16 @@
 """Profil, slika profila i administracija korisnika."""
 from io import BytesIO
-from warnings import catch_warnings, simplefilter
 
 from flask import Blueprint, jsonify, request, send_file
-from PIL import Image
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import Role, User
 from ..utils.auth import get_current_user, login_required, role_required
+from ..utils.images import MAX_IMAGE_SIZE, image_type
 from ..utils.validation import validate_profile_fields
 
 bp = Blueprint("users", __name__, url_prefix="/api")
-
-MAX_IMAGE_SIZE = 5 * 1024 * 1024
-IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png"}
 
 
 @bp.get("/users/me")
@@ -48,23 +44,6 @@ def update_profile():
         return jsonify(message="Korisnik sa tim emailom već postoji.",
                        errors={"email": "Email je već zauzet."}), 409
     return jsonify(user.to_dict())
-
-
-def image_type(content):
-    """Proveri strukturu i dekodiranje slike pre upisa u bazu."""
-    try:
-        with catch_warnings():
-            simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(content), formats=list(IMAGE_TYPES)) as image:
-                mimetype = IMAGE_TYPES[image.format]
-                image.verify()
-            # verify() ne učitava piksele, pa oštećen JPEG može da prođe prvu proveru.
-            with Image.open(BytesIO(content), formats=list(IMAGE_TYPES)) as image:
-                image.load()
-            return mimetype
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError,
-            Image.DecompressionBombWarning):
-        return None
 
 
 @bp.put("/users/me/image")

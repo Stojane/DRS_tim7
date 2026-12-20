@@ -10,7 +10,7 @@ from datetime import date
 import click
 
 from .extensions import db
-from .models import Difficulty, Gender, Location, Role, User
+from .models import Difficulty, Favorite, Gender, Location, Rating, Role, User
 
 TEST_PASSWORD = "Test1234!"
 
@@ -123,3 +123,22 @@ def register_commands(app):
 
         db.session.commit()
         click.echo(f"Dodato test lokacija: {created_locations}")
+
+        # Primeri za KT1. Ponovljeni seed ne menja već unete ocene.
+        for email, owner, name, value in [
+            ("ribolovac@drs.test", "autor1@drs.test", "Test - Dunav", 4),
+            ("autor2@drs.test", "autor1@drs.test", "Test - Dunav", 5),
+            ("ribolovac@drs.test", "autor2@drs.test", "Test - Kanal", 3),
+        ]:
+            user = User.query.filter_by(email=email).first()
+            location = Location.query.join(Location.author).filter(
+                User.email == owner, Location.name == name
+            ).first()
+            if not user or not location or location.user_id == user.id:
+                continue
+            key = (user.id, location.id)
+            if not db.session.get(Rating, key):
+                db.session.add(Rating(user_id=user.id, location_id=location.id, value=value))
+            if not db.session.get(Favorite, key):
+                db.session.add(Favorite(user_id=user.id, location_id=location.id))
+        db.session.commit()
