@@ -216,7 +216,9 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | POST | `/api/author-requests/<id>/approve` | ADMIN |
 | POST | `/api/author-requests/<id>/reject` | ADMIN |
 | WS | `/ws/admin?token=<JWT>` | ADMIN |
-| GET / POST | `/api/locations/<id>/comments` | prijavljen |
+| GET | `/api/locations/<id>/comments` | prijavljen |
+| POST | `/api/locations/<id>/comments` | FISHERMAN, AUTHOR |
+| GET | `/api/locations/<id>/comments/<comment_id>/image` | prijavljen |
 | GET | `/api/locations` | prijavljen |
 | GET | `/api/locations/<id>` | prijavljen |
 | POST | `/api/locations` | AUTHOR |
@@ -259,6 +261,21 @@ ostalo do isteka (zaokruženo naviše). Posle toga token ionako ne važi, pa Red
 **Lozinke** se čuvaju samo kao heš (`werkzeug.security`, scrypt), nikad kao tekst. Pravila: 8 do 128 karaktera,
 bar jedno slovo i bar jedna cifra. Ista pravila proveravaju i frontend (`frontend/src/utils/validation.js`)
 i backend (`backend/app/utils/validation.py`).
+
+### Zahtevi za autora i komentari
+
+- Ribolovac moze imati najvise jedan zahtev sa statusom PENDING.
+- Administrator odobrava zahtev ili ga odbija uz obavezan razlog do 2000 karaktera.
+- Novi zahtevi se prikazuju administratoru uzivo preko WebSocket-a.
+- WebSocket proverava JWT, ulogu, istek tokena i Redis crnu listu.
+- Mejl se salje preko SMTP-a iz zasebnog procesa (`multiprocessing.Process`), bez cekanja HTTP zahteva na zavrsetak slanja.
+- SMTP podaci se podesavaju iskljucivo u `backend/.env`. Za Gmail se koristi App Password.
+- Testni nalozi na domenu `@drs.test` ne primaju mejlove. Za stvarni test koristi `DEMO_EMAIL`.
+- `zahtev@drs.test` je dodatni testni ribolovac sa zahtevom na cekanju. Lozinka je `Test1234!`.
+- Komentari imaju naslov do 150 karaktera, tekst do 10000 karaktera i opcionu JPG/PNG sliku do 5 MB.
+- Komentare mogu dodavati ribolovci i autori, uz validaciju na frontendu i backendu.
+- Slanje mejla autoru lokacije povodom novog komentara ostaje za narednu fazu projekta.
+- WebSocket kolekcija konekcija trenutno se nalazi u memoriji jednog Flask procesa.
 
 ## Git tok rada
 
