@@ -6,6 +6,7 @@ from ..extensions import db
 from ..models import AuthorRequest, AuthorRequestStatus, Role, User
 from ..utils.auth import get_current_user, login_required, role_required
 from ..utils.validation import clean_str
+from .ws import notify_admins
 
 bp = Blueprint(
     "author_requests",
@@ -80,7 +81,10 @@ def create_request():
     db.session.add(item)
     db.session.commit()
 
-    return jsonify(request_data(item)), 201
+    data = request_data(item)
+    notify_admins(data)
+
+    return jsonify(data), 201
 
 
 @bp.get("/me")

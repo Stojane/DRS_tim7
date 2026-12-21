@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import api, { errorMessage } from '../api/client'
+import api, { API_URL, TOKEN_KEY, errorMessage } from '../api/client'
 
 const STATUS_LABELS = {
   PENDING: 'Na čekanju',
@@ -101,22 +101,79 @@ function RequestCard({ item, onDecision }) {
 export default function AdminAuthorRequests() {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
+  const [connected, setConnected] = useState(false)
 
   useEffect(() => {
-    const controller = new AbortController()
+  const controller = new AbortController()
+  let socket
+  let retryTimer
+  let version = 0
+
+  function loadRequests() {
+    const current = ++version
 
     api.get('/author-requests', {
       signal: controller.signal,
     })
-      .then(({ data }) => setItems(data))
+      .then(({ data }) => {
+        if (!controller.signal.aborted && current === version) {
+          setItems(data)
+          setError('')
+        }
+      })
       .catch((err) => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && current === version) {
           setError(errorMessage(err))
         }
       })
+  }
 
-    return () => controller.abort()
-  }, [])
+  function connect() {
+    const token = localStorage.getItem(TOKEN_KEY)
+
+    if (!token || controller.signal.aborted) return
+
+    const url = new URL('/ws/admin', API_URL)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    url.searchParams.set('token', token)
+
+    socket = new WebSocket(url)
+
+    socket.onopen = () => {
+      if (controller.signal.aborted) return
+
+      setConnected(true)
+      loadRequests()
+    }
+
+    socket.onmessage = (event) => {
+      const message = JSON.parse(event.data)
+
+      if (message.type === 'author_request.created') {
+        loadRequests()
+      }
+    }
+
+    socket.onclose = (event) => {
+      if (controller.signal.aborted) return
+
+      setConnected(false)
+
+      if (event.code !== 1008) {
+        retryTimer = setTimeout(connect, 2000)
+      }
+    }
+  }
+
+  loadRequests()
+  connect()
+
+  return () => {
+    controller.abort()
+    clearTimeout(retryTimer)
+    socket?.close()
+  }
+}, [])
 
   function updateRequest(updated) {
     setItems((current) =>
@@ -129,6 +186,11 @@ export default function AdminAuthorRequests() {
   return (
     <main className="page">
       <h1>Zahtevi za ulogu autora</h1>
+      <p className="muted">
+        {connected
+          ? 'Obaveštenja uživo su povezana.'
+          : 'Obaveštenja uživo nisu povezana.'}
+      </p>
 
       {error && <div className="alert alert-error">{error}</div>}
 
