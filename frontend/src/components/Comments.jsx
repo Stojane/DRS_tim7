@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState } from 'react'
+import api, { errorMessage } from '../api/client'
+import { ROLES } from '../constants'
+import { useAuth } from '../context/AuthContext'
+
+function CommentPhoto({ locationId, commentId }) {
+  const [src, setSrc] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let objectUrl
+
+    api.get(`/locations/${locationId}/comments/${commentId}/image`, {
+      responseType: 'blob',
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (!controller.signal.aborted) {
+          objectUrl = URL.createObjectURL(data)
+          setSrc(objectUrl)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [locationId, commentId])
+
+  return src && (
+    <img
+      src={src}
+      alt="Slika ulova"
+      style={{ maxWidth: '100%', maxHeight: '260px' }}
+    />
+  )
+}
+
+export default function Comments({ locationId }) {
+  const { user } = useAuth()
+  const [items, setItems] = useState(null)
+  const [title, setTitle] = useState('')
+  const [text, setText] = useState('')
+  const [image, setImage] = useState(null)
+  const [errors, setErrors] = useState({})
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const fileInput = useRef(null)
+
+  const canComment = [ROLES.FISHERMAN, ROLES.AUTHOR].includes(user?.role)
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    api.get(`/locations/${locationId}/comments`, {
+      signal: controller.signal,
+    })
+      .then(({ data }) => setItems(data))
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(errorMessage(err))
+      })
+
+    return () => controller.abort()
+  }, [locationId])
+
+  async function submit(event) {
+    event.preventDefault()
+    setError('')
+
+    const invalid = {}
+
+    if (!title.trim() || title.trim().length > 150) {
+      invalid.title = 'Unesite naslov do 150 karaktera.'
+    }
+
+    if (!text.trim() || text.trim().length > 10000) {
+      invalid.text = 'Unesite tekst do 10000 karaktera.'
+    }
+
+    if (image && (
+      !['image/jpeg', 'image/png'].includes(image.type) ||
+      !image.size ||
+      image.size > 5 * 1024 * 1024
+    )) {
+      invalid.image = 'Izaberite JPG ili PNG sliku do 5 MB.'
+    }
+
+    setErrors(invalid)
+    if (Object.keys(invalid).length) return
+
+    setSaving(true)
+
+    const body = new FormData()
+    body.append('title', title.trim())
+    body.append('text', text.trim())
+    if (image) body.append('image', image)
+
+    try {
+      const { data } = await api.post(
+        `/locations/${locationId}/comments`, body
+      )
+
+      setItems((current) => [data, ...(current || [])])
+      setTitle('')
+      setText('')
+      setImage(null)
+      if (fileInput.current) fileInput.current.value = ''
+    } catch (err) {
+      setErrors(err.response?.data?.errors || {})
+      setError(errorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="card" style={{ marginTop: '1rem' }}>
+      <h2>Komentari</h2>
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      {canComment && (
+        <form onSubmit={submit} noValidate>
+          <div className="field">
+            <label htmlFor="comment-title">Naslov</label>
+            <input
+              id="comment-title"
+              value={title}
+              maxLength={150}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+            {errors.title && <span className="error">{errors.title}</span>}
+          </div>
+
+          <div className="field">
+            <label htmlFor="comment-text">Tekst komentara</label>
+            <textarea
+              id="comment-text"
+              value={text}
+              maxLength={10000}
+              onChange={(event) => setText(event.target.value)}
+            />
+            {errors.text && <span className="error">{errors.text}</span>}
+          </div>
+
+          <div className="field">
+            <label htmlFor="comment-image">Slika ulova (opciono)</label>
+            <input
+              id="comment-image"
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(event) => setImage(event.target.files[0] || null)}
+            />
+            {errors.image && <span className="error">{errors.image}</span>}
+          </div>
+
+          <button className="btn" type="submit" disabled={saving || !items}>
+            {saving ? 'Slanje...' : 'Dodaj komentar'}
+          </button>
+        </form>
+      )}
+
+      {!items && !error && <p>Učitavanje komentara...</p>}
+      {items?.length === 0 && <p>Još nema komentara.</p>}
+
+      {items?.map((item) => (
+        <article key={item.id} style={{ marginTop: '1rem' }}>
+          <hr />
+          <h3>{item.title}</h3>
+          <p className="muted">
+            {item.user.first_name} {item.user.last_name}
+          </p>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{item.text}</p>
+          {item.has_image && (
+            <CommentPhoto locationId={locationId} commentId={item.id} />
+          )}
+        </article>
+      ))}
+    </section>
+  )
+}

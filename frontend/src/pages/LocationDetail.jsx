@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import Comments from '../components/Comments'
 import FavoriteButton from '../components/FavoriteButton'
 import RatingStars from '../components/RatingStars'
 import { ROLES } from '../constants'
@@ -126,6 +127,7 @@ export default function LocationDetail() {
           ))}
         </dl>
       </section>
+      <Comments key={location.id} locationId={location.id} />
     </main>
   )
 }

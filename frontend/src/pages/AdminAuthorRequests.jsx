@@ -1,11 +1,212 @@
-// Admin - zahtevi za autora - zadužen: Dimitrije
-export default function AdminAuthorRequests() {
+import { useEffect, useState } from 'react'
+import api, { API_URL, TOKEN_KEY, errorMessage } from '../api/client'
+
+const STATUS_LABELS = {
+  PENDING: 'Na čekanju',
+  APPROVED: 'Odobren',
+  REJECTED: 'Odbijen',
+}
+
+function RequestCard({ item, onDecision }) {
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function decide(action) {
+    setError('')
+
+    if (action === 'reject' &&
+        (!reason.trim() || reason.trim().length > 2000)) {
+      setError('Unesite razlog odbijanja do 2000 karaktera.')
+      return
+    }
+
+    setBusy(true)
+
+    try {
+      const body = action === 'reject'
+        ? { reason: reason.trim() }
+        : {}
+
+      const { data } = await api.post(
+        `/author-requests/${item.id}/${action}`,
+        body
+      )
+
+      onDecision(data)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <div className="page">
-      <div className="card">
-        <h2>Zahtevi za ulogu autora</h2>
-        <p className="todo">TODO (Dimitrije): lista zahteva uživo preko WebSocket-a (/ws/admin), odobri / odbij uz razlog.</p>
-      </div>
+    <div className="card" style={{ marginBottom: '1rem' }}>
+      <h3>{item.user.first_name} {item.user.last_name}</h3>
+      <p>{item.user.email}</p>
+      <p>Status: <strong>{STATUS_LABELS[item.status]}</strong></p>
+
+      {item.status === 'REJECTED' && (
+        <p>Razlog: {item.reason}</p>
+      )}
+
+      {item.status === 'PENDING' && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            decide('reject')
+          }}
+        >
+          <div className="field">
+            <label htmlFor={`reason-${item.id}`}>
+              Razlog odbijanja
+            </label>
+
+            <textarea
+              id={`reason-${item.id}`}
+              value={reason}
+              maxLength={2000}
+              onChange={(event) => setReason(event.target.value)}
+              disabled={busy}
+            />
+          </div>
+
+          {error && <p className="error">{error}</p>}
+
+          <div className="row">
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => decide('approve')}
+            >
+              Odobri
+            </button>
+
+            <button
+              type="submit"
+              className="btn secondary"
+              disabled={busy}
+            >
+              Odbij
+            </button>
+          </div>
+        </form>
+      )}
     </div>
+  )
+}
+
+export default function AdminAuthorRequests() {
+  const [items, setItems] = useState(null)
+  const [error, setError] = useState('')
+  const [connected, setConnected] = useState(false)
+
+  useEffect(() => {
+  const controller = new AbortController()
+  let socket
+  let retryTimer
+  let version = 0
+
+  function loadRequests() {
+    const current = ++version
+
+    api.get('/author-requests', {
+      signal: controller.signal,
+    })
+      .then(({ data }) => {
+        if (!controller.signal.aborted && current === version) {
+          setItems(data)
+          setError('')
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted && current === version) {
+          setError(errorMessage(err))
+        }
+      })
+  }
+
+  function connect() {
+    const token = localStorage.getItem(TOKEN_KEY)
+
+    if (!token || controller.signal.aborted) return
+
+    const url = new URL('/ws/admin', API_URL)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    url.searchParams.set('token', token)
+
+    socket = new WebSocket(url)
+
+    socket.onopen = () => {
+      if (controller.signal.aborted) return
+
+      setConnected(true)
+      loadRequests()
+    }
+
+    socket.onmessage = (event) => {
+      const message = JSON.parse(event.data)
+
+      if (message.type === 'author_request.created') {
+        loadRequests()
+      }
+    }
+
+    socket.onclose = (event) => {
+      if (controller.signal.aborted) return
+
+      setConnected(false)
+
+      if (event.code !== 1008) {
+        retryTimer = setTimeout(connect, 2000)
+      }
+    }
+  }
+
+  loadRequests()
+  connect()
+
+  return () => {
+    controller.abort()
+    clearTimeout(retryTimer)
+    socket?.close()
+  }
+}, [])
+
+  function updateRequest(updated) {
+    setItems((current) =>
+      current.map((item) =>
+        item.id === updated.id ? updated : item
+      )
+    )
+  }
+
+  return (
+    <main className="page">
+      <h1>Zahtevi za ulogu autora</h1>
+      <p className="muted">
+        {connected
+          ? 'Obaveštenja uživo su povezana.'
+          : 'Obaveštenja uživo nisu povezana.'}
+      </p>
+
+      {error && <div className="alert alert-error">{error}</div>}
+
+      {!items && !error && <p>Učitavanje zahteva...</p>}
+
+      {items?.length === 0 && (
+        <p>Nema zahteva za ulogu autora.</p>
+      )}
+
+      {items?.map((item) => (
+        <RequestCard
+          key={item.id}
+          item={item}
+          onDecision={updateRequest}
+        />
+      ))}
+    </main>
   )
 }

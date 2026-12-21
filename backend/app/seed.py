@@ -10,11 +10,13 @@ from datetime import date
 import click
 
 from .extensions import db
+from .models import AuthorRequest, AuthorRequestStatus, Comment
 from .models import Difficulty, Favorite, Gender, Location, Rating, Role, User
 
 TEST_PASSWORD = "Test1234!"
 
 TEST_USERS = [
+    ("zahtev@drs.test", "Test", "Ribolovac", Gender.MALE, Role.FISHERMAN),
     ("admin@drs.test", "Admin", "Adminović", Gender.MALE, Role.ADMIN),
     ("ribolovac@drs.test", "Pera", "Perić", Gender.MALE, Role.FISHERMAN),
     ("autor1@drs.test", "Marko", "Marković", Gender.MALE, Role.AUTHOR),
@@ -141,4 +143,41 @@ def register_commands(app):
                 db.session.add(Rating(user_id=user.id, location_id=location.id, value=value))
             if not db.session.get(Favorite, key):
                 db.session.add(Favorite(user_id=user.id, location_id=location.id))
+        db.session.commit()
+
+        # Testni zahtev za autora.
+        candidate = User.query.filter_by(email="zahtev@drs.test").first()
+
+        if candidate and candidate.role == Role.FISHERMAN:
+            if not AuthorRequest.query.filter_by(user_id=candidate.id).first():
+                db.session.add(AuthorRequest(
+                    user_id=candidate.id,
+                    status=AuthorRequestStatus.PENDING,
+                ))
+
+        # Primeri komentara za KT1.
+        location = Location.query.join(Location.author).filter(
+            User.email == "autor1@drs.test",
+            Location.name == "Test - Dunav",
+        ).first()
+
+        if location:
+            for email, title, text in [
+                ("ribolovac@drs.test", "Dobra lokacija", "Odlicno mesto za ribolov."),
+                ("autor2@drs.test", "Preporuka", "Najbolje je doci rano ujutru."),
+            ]:
+                commenter = User.query.filter_by(email=email).first()
+
+                if commenter and not Comment.query.filter_by(
+                    user_id=commenter.id,
+                    location_id=location.id,
+                    title=title,
+                ).first():
+                    db.session.add(Comment(
+                        user_id=commenter.id,
+                        location_id=location.id,
+                        title=title,
+                        text=text,
+                    ))
+
         db.session.commit()
