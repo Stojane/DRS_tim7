@@ -6,6 +6,7 @@ from ..extensions import db
 from ..models import AuthorRequest, AuthorRequestStatus, Role, User
 from ..utils.auth import get_current_user, login_required, role_required
 from ..utils.validation import clean_str
+from ..utils.mail import send_email_async
 from .ws import notify_admins
 
 bp = Blueprint(
@@ -130,6 +131,12 @@ def approve_request(request_id):
 
     db.session.commit()
 
+    send_email_async(
+        user.email,
+        "Zahtev za ulogu autora je odobren",
+        "Vas zahtev je odobren. Sada mozete objavljivati lokacije.",
+    )
+
     return jsonify(request_data(item))
 
 
@@ -159,5 +166,11 @@ def reject_request(request_id):
     item.decided_at = datetime.utcnow()
 
     db.session.commit()
+
+    send_email_async(
+        user.email,
+        "Zahtev za ulogu autora je odbijen",
+        f"Vas zahtev je odbijen.\nRazlog: {reason}",
+    )
 
     return jsonify(request_data(item))
