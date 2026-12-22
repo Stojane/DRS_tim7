@@ -1,14 +1,11 @@
 import { useState } from 'react'
 import api, { errorMessage } from '../api/client'
+import AuthorRequestButton from '../components/AuthorRequestButton'
 import ProfilePhoto from '../components/ProfilePhoto'
 import { GENDERS, ROLE_LABELS, ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { todayISO, validateProfileFields } from '../utils/validation'
 import './users.css'
-
-// Dimitrijeva komponenta se uključuje čim stigne u zajedničku granu.
-const authorButtons = import.meta.glob('../components/AuthorRequestButton.jsx', { eager: true })
-const AuthorRequestButton = authorButtons['../components/AuthorRequestButton.jsx']?.default
 
 function profileFields(user) {
   const { first_name, last_name, email, birth_date, gender, country, street, street_number } = user
@@ -88,7 +85,7 @@ export default function Profile() {
           <h2>{user.first_name} {user.last_name}</h2>
           <span className="user-role">{ROLE_LABELS[user.role]}</span>
           <p className="muted">Član od {new Date(user.created_at).toLocaleDateString('sr-Latn-RS')}</p>
-          {user.role === ROLES.FISHERMAN && AuthorRequestButton && <AuthorRequestButton />}
+          {user.role === ROLES.FISHERMAN && <AuthorRequestButton />}
         </section>
         <form className="card profile-form" onSubmit={save} noValidate>
           <h2>Lični podaci</h2>

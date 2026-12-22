@@ -1,5 +1,5 @@
 # Za sada pokrece samo MySQL i Redis (razvoj).
-# Flask i React pokrecemo lokalno; dokerizaciju svih komponenti radimo posle KT1.
+# Flask i React se pokrecu lokalno (vidi README).
 services:
   mysql:
     image: mysql:8.0

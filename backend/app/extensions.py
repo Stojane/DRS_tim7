@@ -1,4 +1,4 @@
-"""Ekstenzije se prave ovde, a vezuju za aplikaciju u create_app (isti obrazac kao config.py u vezbi 3)."""
+"""Ekstenzije se prave ovde, a vezuju za aplikaciju u create_app."""
 import redis
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager

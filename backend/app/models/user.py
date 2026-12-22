@@ -4,7 +4,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
 
-# MEDIUMBLOB u MySQL-u (do 16 MB); slike cuvamo u bazi, sto je asistent odobrio
+# MEDIUMBLOB u MySQL-u (do 16 MB); slike cuvamo u bazi
 MEDIUM_BLOB = db.LargeBinary(length=(2**24) - 1)
 
 

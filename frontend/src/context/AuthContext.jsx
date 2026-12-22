@@ -26,7 +26,7 @@ export function AuthProvider({ children }) {
     if (localStorage.getItem(TOKEN_KEY)) refreshUser()
   }, [refreshUser])
 
-  // TODO (Feki): pozvati POST /api/auth/login, sacuvati token i korisnika
+  // Prijava: cuva token i podatke o korisniku
   async function login(email, password) {
     const res = await api.post('/auth/login', { email, password })
     localStorage.setItem(TOKEN_KEY, res.data.access_token)
@@ -34,7 +34,7 @@ export function AuthProvider({ children }) {
     return res.data.user
   }
 
-  // TODO (Feki): POST /api/auth/logout stavlja token na crnu listu
+  // Odjava: server stavlja token na crnu listu
   async function logout() {
     try {
       await api.post('/auth/logout')

@@ -1,4 +1,5 @@
 """Pokretanje iz backend direktorijuma: python -m unittest discover -s tests."""
+import json
 import os
 import unittest
 from datetime import date
@@ -174,15 +175,51 @@ class UserTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/users/me", headers=self.user).status_code, 401)
         self.assertEqual(len(self.client.get("/api/admin/users", headers=self.admin).json), 2)
 
-    def create_location(self):
-        response = self.client.post("/api/locations", headers=self.headers[Role.AUTHOR], json={
+    def send_location(self, method, path, image=None, mime="image/png", **changes):
+        data = {
             "name": "Dunav", "latitude": 45, "longitude": 19, "water_type": "Reka",
             "target_fish": ["Šaran"], "season": "Leto", "time_of_day": "Jutro",
             "trip_duration_minutes": 180, "difficulty": "BEGINNER", "recommended_anglers": 2,
-            "equipment_bait": "Štap", "technique": "Sa obale",
-        })
+            "equipment_bait": "Štap", "technique": "Sa obale", **changes,
+        }
+        form = {"data": json.dumps(data)}
+        if image is not None:
+            form["image"] = (BytesIO(image), "slika.png", mime)
+        response = self.client.open(path, method=method, headers=self.headers[Role.AUTHOR],
+                                    data=form, content_type="multipart/form-data")
+        response.request.input_stream.close()
+        return response
+
+    def create_location(self):
+        response = self.send_location("POST", "/api/locations", picture("PNG"))
         self.assertEqual(response.status_code, 201)
         return "/api/locations/" + str(response.json["id"])
+
+    def test_location_is_not_created_without_valid_image(self):
+        for image, status in [(None, 400), (b"tekst", 400), (picture("JPEG"), 400),
+                              (picture("PNG") + b"x" * MAX_IMAGE_SIZE, 413)]:
+            response = self.send_location("POST", "/api/locations", image)
+            self.assertEqual(response.status_code, status)
+            self.assertIn("image", response.json["errors"])
+        response = self.client.post("/api/locations", headers=self.headers[Role.AUTHOR],
+                                    json={"name": "Dunav"})
+        self.assertEqual(response.status_code, 400)
+        response = self.send_location("POST", "/api/locations", picture("PNG"), latitude=91)
+        self.assertEqual(set(response.json["errors"]), {"latitude"})
+        self.assertEqual(self.client.get("/api/locations", headers=self.user).json, [])
+
+    def test_location_update_keeps_or_replaces_image(self):
+        path = self.create_location()
+        response = self.send_location("PUT", path, name="Tisa")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(path + "/image").data, picture("PNG"))
+        # Neispravna slika: ne menjaju se ni podaci ni stara slika.
+        self.assertEqual(self.send_location("PUT", path, b"tekst", name="Sava").status_code, 400)
+        self.assertEqual(self.client.get(path, headers=self.user).json["name"], "Tisa")
+        self.assertEqual(self.client.get(path + "/image").data, picture("PNG"))
+        response = self.send_location("PUT", path, picture("JPEG"), "image/jpeg")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(path + "/image").mimetype, "image/jpeg")
 
     def test_rating_validation_and_ownership(self):
         path = self.create_location()

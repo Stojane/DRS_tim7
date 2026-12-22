@@ -15,6 +15,6 @@ def register_blueprints(app):
     app.register_blueprint(locations_bp)
     app.register_blueprint(comments_bp)
 
-    # WebSocket rute (flask-sock, kao u vezbi 6)
+    # WebSocket rute (flask-sock)
     from . import ws
     app.register_blueprint(ws.bp)

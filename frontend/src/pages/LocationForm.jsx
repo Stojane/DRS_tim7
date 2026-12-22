@@ -31,7 +31,7 @@ export default function LocationForm() {
 
   const [form, setForm] = useState(initialForm)
   const [image, setImage] = useState(null)
-  const [savedId, setSavedId] = useState(null)
+  const [hasImage, setHasImage] = useState(false)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -41,7 +41,7 @@ export default function LocationForm() {
   useEffect(() => {
     setForm(initialForm)
     setImage(null)
-    setSavedId(null)
+    setHasImage(false)
     setErrors({})
     setError('')
     setLoadError('')
@@ -73,6 +73,7 @@ export default function LocationForm() {
         }
 
         setForm(fields)
+        setHasImage(data.has_image)
       })
       .catch(err => setLoadError(errorMessage(err)))
       .finally(() => setLoading(false))
@@ -95,7 +96,7 @@ export default function LocationForm() {
 
     const { values, errors: invalid } = validateLocationForm(form)
 
-    if (!id && !image) {
+    if (!hasImage && !image) {
       invalid.image = 'Izaberite sliku lokacije.'
     }
 
@@ -114,35 +115,20 @@ export default function LocationForm() {
     setSaving(true)
     setError('')
 
-    let locationId = id || savedId
-    let fieldsSaved = false
+    // Podaci i slika idu u istom zahtevu, pa se čuvaju zajedno ili nikako.
+    const body = new FormData()
+    body.append('data', JSON.stringify(values))
+    if (image) body.append('image', image)
 
     try {
-      if (locationId) {
-        await api.put(`/locations/${locationId}`, values)
-      } else {
-        const { data } = await api.post('/locations', values)
-        locationId = data.id
-        setSavedId(locationId)
-      }
+      const { data } = id
+        ? await api.put(`/locations/${id}`, body)
+        : await api.post('/locations', body)
 
-      fieldsSaved = true
-
-      if (image) {
-        const upload = new FormData()
-        upload.append('image', image)
-
-        await api.put(`/locations/${locationId}/image`, upload)
-      }
-
-      navigate(`/locations/${locationId}`)
+      navigate(`/locations/${data.id}`)
     } catch (err) {
       setErrors(err.response?.data?.errors || {})
-      setError(
-        fieldsSaved
-          ? `Podaci su sačuvani, ali slika nije postavljena. ${errorMessage(err)}`
-          : errorMessage(err)
-      )
+      setError(errorMessage(err))
     } finally {
       setSaving(false)
     }
@@ -227,6 +213,9 @@ export default function LocationForm() {
               setErrors(previous => ({ ...previous, image: undefined }))
             }}
           />
+          {hasImage && !image && (
+            <small className="muted">Ako ne izaberete novu, ostaje postojeća slika.</small>
+          )}
           {errors.image && <span className="error">{errors.image}</span>}
         </div>
 

@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 
 from flask import Blueprint, jsonify, request, send_file
@@ -10,6 +11,65 @@ from ..utils.validation import validate_location_fields
 from .feedback import favorite_summary, rating_summary
 
 bp = Blueprint("locations", __name__, url_prefix="/api/locations")
+
+# Prostor za tekstualna polja i multipart zaglavlja pored same slike.
+MAX_REQUEST_SIZE = MAX_IMAGE_SIZE + 256 * 1024
+
+
+def read_image():
+    """Vraća (vrednosti, poruka, status) za sliku iz polja "image"."""
+    upload = request.files.get("image")
+
+    if not upload or not upload.filename:
+        return {}, "Izaberite sliku lokacije.", 400
+
+    content = upload.read(MAX_IMAGE_SIZE + 1)
+
+    if len(content) > MAX_IMAGE_SIZE:
+        return {}, "Slika može imati najviše 5 MB.", 413
+
+    mimetype = image_type(content)
+
+    if not mimetype or upload.mimetype != mimetype:
+        return {}, "Pošaljite ispravnu JPG ili PNG sliku.", 400
+
+    return {"image": content, "image_mimetype": mimetype}, None, None
+
+
+def read_location(image_required):
+    """Čita podatke i sliku iz istog zahteva. Vraća (vrednosti, odgovor sa greškom).
+
+    multipart/form-data: polje "data" je JSON sa podacima, polje "image" je slika.
+    Običan JSON zahtev je dozvoljen samo kad slika nije obavezna (izmena).
+    """
+    request.max_content_length = MAX_REQUEST_SIZE
+
+    if request.mimetype == "multipart/form-data":
+        try:
+            data = json.loads(request.form.get("data", ""))
+        except ValueError:
+            data = None
+    else:
+        data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return None, (jsonify(message="Zahtev mora sadržati JSON podatke."), 400)
+
+    values, errors = validate_location_fields(data)
+    status = 400
+
+    if image_required or "image" in request.files:
+        image, message, image_status = read_image()
+        values.update(image)
+
+        if message:
+            errors["image"] = message
+            status = image_status
+
+    if errors:
+        return None, (jsonify(message="Podaci nisu ispravni.", errors=errors), status)
+
+    return values, None
 
 
 @bp.get("")
@@ -46,15 +106,11 @@ def get_location(location_id):
 @bp.post("")
 @role_required(Role.AUTHOR)
 def create_location():
-    data = request.get_json(silent=True)
+    # Podaci i slika se čuvaju zajedno: bez ispravne slike lokacija se ne pravi.
+    values, error = read_location(image_required=True)
 
-    if not isinstance(data, dict):
-        return jsonify(message="Zahtev mora sadržati JSON podatke."), 400
-
-    values, errors = validate_location_fields(data)
-
-    if errors:
-        return jsonify(message="Podaci nisu ispravni.", errors=errors), 400
+    if error:
+        return error
 
     location = Location(
         user_id=get_current_user().id,
@@ -78,15 +134,11 @@ def update_location(location_id):
     if location.user_id != get_current_user().id:
         return jsonify(message="Možete izmeniti samo svoju lokaciju."), 403
 
-    data = request.get_json(silent=True)
+    # Bez nove slike ostaje postojeća.
+    values, error = read_location(image_required=location.image is None)
 
-    if not isinstance(data, dict):
-        return jsonify(message="Zahtev mora sadržati JSON podatke."), 400
-
-    values, errors = validate_location_fields(data)
-
-    if errors:
-        return jsonify(message="Podaci nisu ispravni.", errors=errors), 400
+    if error:
+        return error
 
     for field, value in values.items():
         setattr(location, field, value)
@@ -111,6 +163,8 @@ def delete_location(location_id):
     db.session.commit()
 
     return jsonify(message="Lokacija je obrisana.")
+
+
 @bp.put("/<int:location_id>/image")
 @role_required(Role.AUTHOR)
 def upload_location_image(location_id):
@@ -122,24 +176,15 @@ def upload_location_image(location_id):
     if location.user_id != get_current_user().id:
         return jsonify(message="Možete menjati samo sliku svoje lokacije."), 403
 
-    request.max_content_length = MAX_IMAGE_SIZE + 64 * 1024
-    upload = request.files.get("image")
+    request.max_content_length = MAX_REQUEST_SIZE
+    values, message, status = read_image()
 
-    if not upload or not upload.filename:
-        return jsonify(message="Izaberite sliku lokacije."), 400
+    if message:
+        return jsonify(message=message, errors={"image": message}), status
 
-    content = upload.read(MAX_IMAGE_SIZE + 1)
+    for field, value in values.items():
+        setattr(location, field, value)
 
-    if len(content) > MAX_IMAGE_SIZE:
-        return jsonify(message="Slika može imati najviše 5 MB."), 413
-
-    mimetype = image_type(content)
-
-    if not mimetype or upload.mimetype != mimetype:
-        return jsonify(message="Pošaljite ispravnu JPG ili PNG sliku."), 400
-
-    location.image = content
-    location.image_mimetype = mimetype
     db.session.commit()
 
     return jsonify(location.to_dict())

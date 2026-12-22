@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api, { API_URL, TOKEN_KEY, errorMessage } from '../api/client'
+import './users.css'
 
 const STATUS_LABELS = {
   PENDING: 'Na čekanju',
@@ -184,7 +185,7 @@ export default function AdminAuthorRequests() {
   }
 
   return (
-    <main className="page">
+    <main className="page users-page">
       <h1>Zahtevi za ulogu autora</h1>
       <p className="muted">
         {connected

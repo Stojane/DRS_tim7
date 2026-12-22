@@ -1,6 +1,6 @@
-"""AUTENTIFIKACIJA - zaduzen: Feki
+"""Registracija, prijava i odjava korisnika.
 
-Rute (dogovor, vidi README):
+Rute:
     POST /api/auth/register   -> 201 {user}           (8 polja + lozinka, uloga je uvek FISHERMAN)
     POST /api/auth/login      -> 200 {access_token, user}
     POST /api/auth/logout     -> 200                  (token na crnu listu u Redis-u do isteka)

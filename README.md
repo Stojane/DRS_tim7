@@ -71,6 +71,7 @@ Svi imaju lozinku `Test1234!` (definisano u `backend/app/seed.py`).
 |---|---|---|
 | admin@drs.test | ADMIN | admin funkcije |
 | ribolovac@drs.test | FISHERMAN | običan korisnik, šalje zahtev za autora |
+| zahtev@drs.test | FISHERMAN | ima zahtev za autora na čekanju |
 | autor1@drs.test | AUTHOR | objavljuje lokacije |
 | autor2@drs.test | AUTHOR | provera da autor ne može da menja tuđu lokaciju |
 
@@ -125,7 +126,7 @@ zasebne komponente u `frontend/src/components/`: `AuthorRequestButton` u `Profil
 `PUT /api/users/me` menja samo 8 podataka profila. Polja `role`, `id`, `created_at` i lozinku server ignoriše.
 
 Profilna slika može biti JPG ili PNG do 5 MB. Server proverava sadržaj pomoću biblioteke Pillow.
-Nakon preuzimanja izmena u folderu `backend` pokreni `python -m pipenv sync`. Reset baze nije potreban.
+Kad se promeni `Pipfile.lock`, u folderu `backend` treba pokrenuti `python -m pipenv sync`.
 
 Na stranici `/admin/users` administrator može da obriše drugi nalog nakon potvrde. Server zabranjuje
 brisanje sopstvenog naloga i pristup korisnicima bez administratorske uloge (403).
@@ -137,8 +138,8 @@ bazom `drs_test` na posebnom serveru za testove. Testovi prave i uklanjaju svoje
 `TEST_DATABASE_URL` je odvojen od `DATABASE_URL`. Iz foldera `backend` u PowerShell-u pokreni
 
 ```powershell
-docker run --rm -d --name drs-kt1-test -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=drs_test -e MYSQL_USER=drs_user -e MYSQL_PASSWORD=drs_pass -p 127.0.0.1:13307:3306 mysql:8.0
-docker logs drs-kt1-test
+docker run --rm -d --name drs-test -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=drs_test -e MYSQL_USER=drs_user -e MYSQL_PASSWORD=drs_pass -p 127.0.0.1:13307:3306 mysql:8.0
+docker logs drs-test
 ```
 
 Sačekaj da MySQL prijavi `ready for connections` na portu 3306. Zatim pokreni
@@ -146,7 +147,7 @@ Sačekaj da MySQL prijavi `ready for connections` na portu 3306. Zatim pokreni
 ```powershell
 $env:TEST_DATABASE_URL = "mysql+mysqlconnector://drs_user:drs_pass@127.0.0.1:13307/drs_test"
 python -m pipenv run python -m unittest discover -s tests -v
-docker stop drs-kt1-test
+docker stop drs-test
 Remove-Item Env:TEST_DATABASE_URL
 ```
 
@@ -187,6 +188,10 @@ Strani ključevi: `user_id`, `location_id`. Svaki novi model dodati u `backend/a
 
 Čuvaju se u bazi kao BLOB (`MEDIUMBLOB`, do 16 MB), uz kolonu za mimetype.
 Upload: `multipart/form-data`, polje `image`, maksimalno 5 MB. Prikaz: `GET .../image` vraća sliku.
+
+Slika lokacije je obavezna. `POST /api/locations` i `PUT /api/locations/<id>` primaju `multipart/form-data`
+sa poljima `data` (JSON sa podacima lokacije) i `image`, pa se podaci i slika čuvaju zajedno ili nikako.
+Pri izmeni polje `image` može da se izostavi (tada ostaje postojeća slika), a prihvata se i običan JSON.
 
 ### Brisanje korisnika
 
@@ -264,18 +269,17 @@ i backend (`backend/app/utils/validation.py`).
 
 ### Zahtevi za autora i komentari
 
-- Ribolovac moze imati najvise jedan zahtev sa statusom PENDING.
+- Ribolovac može imati najviše jedan zahtev na čekanju (`PENDING`).
 - Administrator odobrava zahtev ili ga odbija uz obavezan razlog do 2000 karaktera.
-- Novi zahtevi se prikazuju administratoru uzivo preko WebSocket-a.
-- WebSocket proverava JWT, ulogu, istek tokena i Redis crnu listu.
-- Mejl se salje preko SMTP-a iz zasebnog procesa (`multiprocessing.Process`), bez cekanja HTTP zahteva na zavrsetak slanja.
-- SMTP podaci se podesavaju iskljucivo u `backend/.env`. Za Gmail se koristi App Password.
-- Testni nalozi na domenu `@drs.test` ne primaju mejlove. Za stvarni test koristi `DEMO_EMAIL`.
-- `zahtev@drs.test` je dodatni testni ribolovac sa zahtevom na cekanju. Lozinka je `Test1234!`.
-- Komentari imaju naslov do 150 karaktera, tekst do 10000 karaktera i opcionu JPG/PNG sliku do 5 MB.
-- Komentare mogu dodavati ribolovci i autori, uz validaciju na frontendu i backendu.
-- Slanje mejla autoru lokacije povodom novog komentara ostaje za narednu fazu projekta.
-- WebSocket kolekcija konekcija trenutno se nalazi u memoriji jednog Flask procesa.
+- Novi zahtevi se administratoru prikazuju uživo preko WebSocket-a.
+- WebSocket proverava JWT, ulogu, istek tokena i crnu listu u Redis-u.
+- Mejl se šalje preko SMTP-a iz zasebnog procesa (`multiprocessing.Process`), pa HTTP zahtev ne čeka kraj slanja.
+- SMTP podaci se podešavaju isključivo u `backend/.env`. Za Gmail se koristi App Password.
+- Test nalozi na domenu `@drs.test` ne primaju mejlove. Za proveru sa pravom adresom služi `DEMO_EMAIL`.
+- Komentar ima naslov do 150 karaktera, tekst do 10000 karaktera i opcionu JPG ili PNG sliku do 5 MB.
+- Komentare dodaju ribolovci i autori, uz validaciju na frontendu i backendu.
+- Mejl autoru lokacije o novom komentaru još nije implementiran.
+- WebSocket konekcije se čuvaju u memoriji jednog Flask procesa.
 
 ## Git tok rada
 

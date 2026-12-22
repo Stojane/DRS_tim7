@@ -1,4 +1,4 @@
-// Prijava - zadužen: Feki
+// Prijava korisnika
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/client'

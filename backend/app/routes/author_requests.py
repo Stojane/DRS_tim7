@@ -134,7 +134,7 @@ def approve_request(request_id):
     send_email_async(
         user.email,
         "Zahtev za ulogu autora je odobren",
-        "Vas zahtev je odobren. Sada mozete objavljivati lokacije.",
+        "Vaš zahtev je odobren. Sada možete objavljivati lokacije.",
     )
 
     return jsonify(request_data(item))
@@ -170,7 +170,7 @@ def reject_request(request_id):
     send_email_async(
         user.email,
         "Zahtev za ulogu autora je odbijen",
-        f"Vas zahtev je odbijen.\nRazlog: {reason}",
+        f"Vaš zahtev je odbijen.\nRazlog: {reason}",
     )
 
     return jsonify(request_data(item))
