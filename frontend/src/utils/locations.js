@@ -6,9 +6,45 @@ export const DIFFICULTY_LABELS = {
   ADVANCED: 'Napredni',
 }
 
+export const WATER_TYPES = ['Reka', 'Jezero', 'Kanal', 'More', 'Šljunčara']
+
 export function locationImageUrl(id) {
   return `${API_URL}/api/locations/${id}/image`
 }
+
+// Mala slova bez kvačica, pa pretraga "backa" pronalazi i "Bačka".
+function plain(text) {
+  return text.trim().toLowerCase().replaceAll('đ', 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+// Opcije za padajući meni, bez ponavljanja ("Reka" i "reka" su ista opcija).
+function options(values) {
+  const unique = new Map()
+  for (const value of values) {
+    if (!unique.has(plain(value))) unique.set(plain(value), value)
+  }
+  return [...unique]
+}
+
+// Ponuđeni tipovi vode, a zatim i drugi tipovi koje su autori uneli.
+export function waterOptions(locations) {
+  return options([...WATER_TYPES, ...locations.map(location => location.water_type)])
+}
+
+export function fishOptions(locations) {
+  return options(locations.flatMap(location => location.target_fish))
+    .sort((first, second) => first[0].localeCompare(second[0]))
+}
+
+export function filterLocations(locations, { name, fish, water, difficulty }) {
+  return locations.filter(location =>
+    plain(location.name).includes(plain(name))
+    && (!fish || location.target_fish.some(item => plain(item) === fish))
+    && (!water || plain(location.water_type) === water)
+    && (!difficulty || location.difficulty === difficulty)
+  )
+}
+
 export function validateLocationForm(form) {
   const errors = {}
   const values = {}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import CardSkeletons from '../components/CardSkeletons'
 import Empty from '../components/Empty'
 import FavoriteButton from '../components/FavoriteButton'
 import Icon from '../components/Icon'
@@ -29,7 +30,7 @@ export default function Favorites() {
   return (
     <Page title="Omiljene lokacije">
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {!locations && !error && <p className="card" role="status">Učitavanje lokacija…</p>}
+      {!locations && !error && <CardSkeletons />}
       {locations?.length === 0 && (
         <Empty text="Još nemate omiljenih lokacija.">
           <Link className="btn" to="/locations">Pogledajte lokacije</Link>

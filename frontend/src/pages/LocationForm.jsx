@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import Page from '../components/Page'
 import { useAuth } from '../context/AuthContext'
-import { DIFFICULTY_LABELS, locationImageUrl, validateLocationForm } from '../utils/locations'
+import { DIFFICULTY_LABELS, locationImageUrl, validateLocationForm, WATER_TYPES } from '../utils/locations'
+import { showToast } from '../utils/toast'
 import './locations.css'
 
 const initialForm = {
@@ -132,6 +133,7 @@ export default function LocationForm() {
         ? await api.put(`/locations/${id}`, body)
         : await api.post('/locations', body)
 
+      showToast(id ? 'Izmene su sačuvane.' : 'Lokacija je dodata.')
       navigate(`/locations/${data.id}`)
     } catch (err) {
       setErrors(err.response?.data?.errors || {})
@@ -201,7 +203,12 @@ export default function LocationForm() {
             })}
           </div>
           <div className="row">
-            {field('water_type', 'Tip vode')}
+            {field('water_type', 'Tip vode', {
+              list: 'water-types', placeholder: 'Izaberite ili upišite',
+            })}
+            <datalist id="water-types">
+              {WATER_TYPES.map(type => <option key={type} value={type} />)}
+            </datalist>
             {field('target_fish', 'Ciljne ribe (odvojene zarezom)')}
           </div>
         </fieldset>

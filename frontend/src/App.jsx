@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Page from './components/Page'
 import ProtectedRoute from './components/ProtectedRoute'
+import Toast from './components/Toast'
 import { ROLES } from './constants'
 import { AuthProvider } from './context/AuthContext'
 import AdminAuthorRequests from './pages/AdminAuthorRequests'
@@ -20,6 +21,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Navbar />
+        <Toast />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />

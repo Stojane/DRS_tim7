@@ -10,6 +10,7 @@ import RatingStars from '../components/RatingStars'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, locationImageUrl } from '../utils/locations'
+import { showToast } from '../utils/toast'
 import './locations.css'
 
 const BACK = { to: '/locations', text: 'Nazad na lokacije' }
@@ -42,6 +43,7 @@ export default function LocationDetail() {
 
     try {
       await api.delete(`/locations/${id}`)
+      showToast('Lokacija je obrisana.')
       navigate('/locations')
     } catch (err) {
       setError(errorMessage(err))

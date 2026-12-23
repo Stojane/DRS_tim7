@@ -3,6 +3,16 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
   gap: 1.75rem;
 }
+.location-filter { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto; gap: 1rem; align-items: end; margin-bottom: 1.75rem; padding: 1.25rem 1.35rem; }
+.location-filter .field { margin: 0; }
+.location-filter p { margin: 0; padding-bottom: 0.65rem; color: var(--muted); }
+
+.skeleton :is(.location-photo, span) { background: linear-gradient(100deg, #d6e0ee 40%, #eaf0f8 50%, #d6e0ee 60%) 0 0 / 300% 100%; animation: shimmer 1.6s linear infinite; }
+.skeleton .location-photo::after { content: none; }
+.skeleton span { width: 65%; height: 1.1rem; border-radius: 6px; }
+.skeleton span + span { width: 35%; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
 .location-card {
   display: flex;
   flex-direction: column;
@@ -14,20 +24,13 @@
 .location-card:hover { box-shadow: 0 2px 4px #1a1a2e24, 0 24px 44px -18px #1a1a2e80; }
 .location-photo { position: relative; display: block; height: 280px; overflow: hidden; background: var(--slate); color: #fff; }
 .location-photo::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #12122299 55%, #121222d9); }
-.location-photo h2 { position: absolute; inset: auto 1.35rem 1.1rem; z-index: 1; margin: 0; font-size: 1.6rem; }
+.location-photo h2 { position: absolute; inset: auto 1.35rem 1.1rem; z-index: 1; display: -webkit-box; margin: 0; overflow: hidden; font-size: 1.6rem; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .location-cover { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
 .location-card:hover .location-cover { transform: scale(1.04); }
-.location-level {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  z-index: 1;
-  padding: 0.25rem 0.75rem;
-  border-radius: 6px;
-  background: var(--navy);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
+.location-badges { position: absolute; inset: 1rem 1rem auto; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; }
+.location-badges span { padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.88rem; font-weight: 600; }
+.location-level { background: var(--navy); }
+.location-own { background: #fff; color: var(--navy); }
 .location-level.ADVANCED { background: var(--coral-dark); }
 .location-body { display: grid; gap: 0.9rem; padding: 1.1rem 1.35rem 1.35rem; overflow-wrap: anywhere; }
 .location-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0; padding: 0; list-style: none; color: var(--muted); }
@@ -79,6 +82,8 @@
   .location-form .row:not(:has(.error)) { align-items: end; }
 }
 @media (max-width: 860px) {
+  .location-filter { grid-template-columns: 1fr 1fr; }
+  .location-filter p { grid-column: 1 / -1; padding: 0; }
   .location-detail { grid-template-columns: minmax(0, 1fr); }
   .location-detail-image { height: clamp(220px, 56vw, 440px); min-height: 0; }
 }

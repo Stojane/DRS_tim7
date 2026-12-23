@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import { showToast } from '../utils/toast'
 import './feedback.css'
 
 function CommentPhoto({ locationId, commentId }) {
@@ -102,6 +103,7 @@ export default function Comments({ locationId }) {
       )
 
       setItems((current) => [data, ...(current || [])])
+      showToast('Komentar je dodat.')
       setTitle('')
       setText('')
       setImage(null)
