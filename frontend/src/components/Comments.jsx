@@ -115,8 +115,8 @@ export default function Comments({ locationId }) {
   }
 
   return (
-    <section className="card" style={{ marginTop: '1.5rem' }}>
-      <h2>Komentari</h2>
+    <section className="card comments">
+      <h2>Komentari{items?.length > 0 && <span className="count">{items.length}</span>}</h2>
 
       {error && <p className="error" role="alert">{error}</p>}
 
@@ -162,21 +162,26 @@ export default function Comments({ locationId }) {
         </form>
       )}
 
-      {!items && !error && <p>Učitavanje komentara...</p>}
-      {items?.length === 0 && <p>Još nema komentara.</p>}
+      <div className="comment-list">
+        {!items && !error && <p>Učitavanje komentara...</p>}
+        {items?.length === 0 && <p>Još nema komentara.</p>}
 
-      {items?.map((item) => (
-        <article className="comment" key={item.id}>
-          <h3>{item.title}</h3>
-          <p className="muted">
-            {item.user.first_name} {item.user.last_name}
-          </p>
-          <p className="comment-text">{item.text}</p>
-          {item.has_image && (
-            <CommentPhoto locationId={locationId} commentId={item.id} />
-          )}
-        </article>
-      ))}
+        {items?.map((item) => (
+          <article className="comment" key={item.id}>
+            <span className="initials" aria-hidden="true">{item.user.first_name[0]}{item.user.last_name[0]}</span>
+            <div>
+              <h3>{item.title}</h3>
+              <p className="muted">
+                {item.user.first_name} {item.user.last_name}
+              </p>
+              <p className="comment-text">{item.text}</p>
+              {item.has_image && (
+                <CommentPhoto locationId={locationId} commentId={item.id} />
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   )
 }

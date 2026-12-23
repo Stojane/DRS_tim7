@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import api, { errorMessage } from '../api/client'
+import Icon from './Icon'
 import './feedback.css'
 
 export default function FavoriteButton({ location, onRemove }) {
@@ -27,6 +28,7 @@ export default function FavoriteButton({ location, onRemove }) {
   return (
     <div className="favorite-action">
       <button className={favorite ? 'btn secondary' : 'btn'} type="button" onClick={toggle} disabled={saving}>
+        <Icon name="heart" filled={favorite} />
         {favorite ? 'Ukloni iz omiljenih' : 'Dodaj u omiljene'}
       </button>
       {count != null && <small aria-live="polite">U omiljenima kod {count} korisnika</small>}

@@ -1,14 +1,8 @@
-.location-feedback {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.5rem 0;
-  border-bottom: 1px solid var(--line);
-}
 .rating, .favorite-action { display: grid; justify-items: start; gap: 0.4rem; }
 .rating small, .favorite-action small { color: var(--muted); font-size: 0.88rem; }
+.rating-average { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.4rem; color: var(--muted); font-size: 0.95rem; line-height: 1.35; }
+.rating-average strong { color: var(--navy); font: 700 3.2rem/1 Outfit, 'Segoe UI', sans-serif; }
+.rating-none { font: 600 1.35rem Outfit, 'Segoe UI', sans-serif; }
 .rating-stars { display: flex; margin-left: -6px; }
 .rating-stars button {
   background: transparent;
@@ -25,10 +19,22 @@
 .rating-stars button:is(:hover, :focus-visible) { background: #fdeaee; }
 .rating-stars button:disabled { cursor: wait; }
 
-.comment-form { padding-bottom: 1.75rem; border-bottom: 1px solid var(--line); }
-.comment { padding: 1.25rem 0; }
+.comments { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2.5rem; align-items: start; }
+.comments > :is(h2, .error, .comment-form) { grid-column: 1; }
+.comments h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1.25rem; }
+.count { padding: 0.1rem 0.6rem; border-radius: 6px; background: var(--slate-light); color: var(--slate); font-size: 0.95rem; }
+.comment-list { grid-column: 2; grid-row: 1 / span 4; }
+.comment-list > p { margin: 0; color: var(--muted); }
+.comment { display: flex; gap: 0.9rem; padding: 1.25rem 0; }
+.comment:first-child { padding-top: 0; }
+.comment > div { min-width: 0; }
 .comment + .comment { border-top: 1px solid var(--line); }
 .comment h3 { margin: 0; font-size: 1.15rem; }
-.comment .muted { margin: 0.2rem 0 0.6rem; }
+.comment .muted { margin: 0.1rem 0 0.5rem; }
 .comment-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment img { display: block; max-width: 100%; max-height: 280px; margin-top: 0.9rem; border-radius: 8px; }
+
+@media (max-width: 860px) {
+  .comments { display: block; }
+  .comment-form { margin-bottom: 1.75rem; padding-bottom: 1.75rem; border-bottom: 1px solid var(--line); }
+}

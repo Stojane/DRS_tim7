@@ -19,7 +19,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false)
 
   // Vec prijavljen korisnik ide na pocetnu
-  if (loading) return <div className="page">Učitavanje...</div>
+  if (loading) return <div className="wrap loading">Učitavanje...</div>
   if (user) return <Navigate to="/" replace />
 
   async function handleSubmit(e) {

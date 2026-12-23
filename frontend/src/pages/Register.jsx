@@ -29,7 +29,7 @@ export default function Register() {
   const [submitting, setSubmitting] = useState(false)
 
   // Prijavljen korisnik nema sta da trazi na registraciji
-  if (loading) return <div className="page">Učitavanje...</div>
+  if (loading) return <div className="wrap loading">Učitavanje...</div>
   if (user) return <Navigate to="/" replace />
 
   function handleChange(e) {

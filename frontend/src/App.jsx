@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
+import Page from './components/Page'
 import ProtectedRoute from './components/ProtectedRoute'
 import { ROLES } from './constants'
 import { AuthProvider } from './context/AuthContext'
@@ -35,7 +36,7 @@ export default function App() {
           <Route path="/admin/users" element={<ProtectedRoute roles={[ROLES.ADMIN]}><AdminUsers /></ProtectedRoute>} />
           <Route path="/admin/author-requests" element={<ProtectedRoute roles={[ROLES.ADMIN]}><AdminAuthorRequests /></ProtectedRoute>} />
 
-          <Route path="*" element={<div className="page">Stranica ne postoji.</div>} />
+          <Route path="*" element={<Page title="Stranica ne postoji" back={{ to: '/', text: 'Nazad na početnu' }} />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

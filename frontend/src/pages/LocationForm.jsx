@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import Page from '../components/Page'
 import { useAuth } from '../context/AuthContext'
-import { DIFFICULTY_LABELS, validateLocationForm } from '../utils/locations'
+import { DIFFICULTY_LABELS, locationImageUrl, validateLocationForm } from '../utils/locations'
 import './locations.css'
 
 const initialForm = {
@@ -31,6 +32,7 @@ export default function LocationForm() {
 
   const [form, setForm] = useState(initialForm)
   const [image, setImage] = useState(null)
+  const [preview, setPreview] = useState(null)
   const [hasImage, setHasImage] = useState(false)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
@@ -41,6 +43,7 @@ export default function LocationForm() {
   useEffect(() => {
     setForm(initialForm)
     setImage(null)
+    setPreview(null)
     setHasImage(false)
     setErrors({})
     setError('')
@@ -78,6 +81,10 @@ export default function LocationForm() {
       .catch(err => setLoadError(errorMessage(err)))
       .finally(() => setLoading(false))
   }, [id, user.id])
+
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview)
+  }, [preview])
 
   function change(event) {
     const { name, value, type, checked } = event.target
@@ -160,89 +167,121 @@ export default function LocationForm() {
     )
   }
 
+  const title = id ? 'Izmena lokacije' : 'Nova lokacija'
+  const back = id
+    ? { to: `/locations/${id}`, text: 'Nazad na lokaciju' }
+    : { to: '/locations', text: 'Nazad na lokacije' }
+
   if (loading) {
-    return <main className="page">Učitavanje...</main>
+    return <Page title={title} back={back}><p className="card">Učitavanje...</p></Page>
   }
 
   if (loadError) {
     return (
-      <main className="page">
+      <Page title={title} back={back}>
         <div className="alert alert-error">{loadError}</div>
-        <Link to="/locations">Nazad na lokacije</Link>
-      </main>
+      </Page>
     )
   }
 
+  const shownImage = preview || (hasImage ? locationImageUrl(id) : null)
+
   return (
-    <main className="page">
-      <form className="card form-card" onSubmit={save} noValidate>
-        <h2>{id ? 'Izmena lokacije' : 'Nova lokacija'}</h2>
+    <Page title={title} back={back}>
+      <form className="card location-form" onSubmit={save} noValidate>
+        <fieldset>
+          <legend>Osnovni podaci</legend>
+          {field('name', 'Naziv lokacije')}
+          <div className="row">
+            {field('latitude', 'Geografska širina', {
+              type: 'number', step: 'any', min: -90, max: 90,
+            })}
+            {field('longitude', 'Geografska dužina', {
+              type: 'number', step: 'any', min: -180, max: 180,
+            })}
+          </div>
+          <div className="row">
+            {field('water_type', 'Tip vode')}
+            {field('target_fish', 'Ciljne ribe (odvojene zarezom)')}
+          </div>
+        </fieldset>
 
-        {field('name', 'Naziv lokacije')}
-        <div className="row">
-          {field('latitude', 'Geografska širina', {
-            type: 'number', step: 'any', min: -90, max: 90,
-          })}
-          {field('longitude', 'Geografska dužina', {
-            type: 'number', step: 'any', min: -180, max: 180,
-          })}
-        </div>
+        <fieldset>
+          <legend>Kada i za koga</legend>
+          <div className="row">
+            {field('season', 'Sezona')}
+            {field('time_of_day', 'Doba dana')}
+          </div>
+          <div className="row">
+            {field('trip_duration_minutes', 'Trajanje izleta (minuti)', {
+              type: 'number', min: 1, step: 1,
+            })}
+            {field('difficulty', 'Težina ribolova')}
+            {field('recommended_anglers', 'Preporučeni broj ribolovaca', {
+              type: 'number', min: 1, step: 1,
+            })}
+          </div>
+        </fieldset>
 
-        {field('water_type', 'Tip vode')}
-        {field('target_fish', 'Ciljne ribe (odvojene zarezom)')}
-        {field('season', 'Sezona')}
-        {field('time_of_day', 'Doba dana')}
-        {field('trip_duration_minutes', 'Trajanje izleta (minuti)', {
-          type: 'number', min: 1, step: 1,
-        })}
-        {field('difficulty', 'Težina ribolova')}
-        {field('recommended_anglers', 'Preporučeni broj ribolovaca', {
-          type: 'number', min: 1, step: 1,
-        })}
-        {field('equipment_bait', 'Oprema i mamci')}
-        {field('technique', 'Koraci / tehnika ribolova')}
+        <fieldset>
+          <legend>Kako se peca</legend>
+          <div className="row">
+            {field('equipment_bait', 'Oprema i mamci')}
+            {field('technique', 'Koraci / tehnika ribolova')}
+          </div>
+        </fieldset>
 
-        <div className="field">
-          <label htmlFor="image">Slika lokacije (JPG/PNG, do 5 MB)</label>
-          <input
-            id="image"
-            type="file"
-            accept="image/jpeg,image/png"
-            onChange={event => {
-              setImage(event.target.files[0] || null)
-              setErrors(previous => ({ ...previous, image: undefined }))
-            }}
-          />
-          {hasImage && !image && (
-            <small className="muted">Ako ne izaberete novu, ostaje postojeća slika.</small>
-          )}
-          {errors.image && <span className="error">{errors.image}</span>}
-        </div>
+        <fieldset>
+          <legend>Slika i oznake</legend>
+          <div className="image-field">
+            {shownImage
+              ? <img src={shownImage} alt="Pregled slike lokacije" onError={() => setPreview(null)} />
+              : <div className="image-empty">Ovde će se videti slika</div>}
+            <div className="field">
+              <label htmlFor="image">Slika lokacije (JPG/PNG, do 5 MB)</label>
+              <input
+                id="image"
+                type="file"
+                accept="image/jpeg,image/png"
+                onChange={event => {
+                  const file = event.target.files[0] || null
+                  setImage(file)
+                  setPreview(file && URL.createObjectURL(file))
+                  setErrors(previous => ({ ...previous, image: undefined }))
+                }}
+              />
+              {hasImage && !image && (
+                <small className="muted">Ako ne izaberete novu, ostaje postojeća slika.</small>
+              )}
+              {errors.image && <span className="error">{errors.image}</span>}
+            </div>
+          </div>
 
-        <div className="location-checkboxes">
-          {[
-            ['night_fishing', 'Noćni ribolov'],
-            ['free', 'Besplatno'],
-            ['child_friendly', 'Pogodno za decu'],
-            ['permit_required', 'Potrebna dozvola'],
-          ].map(([name, label]) => (
-            <label key={name}>
-              <input type="checkbox" name={name}
-                checked={form[name]} onChange={change} />
-              {label}
-            </label>
-          ))}
-        </div>
+          <div className="location-checkboxes">
+            {[
+              ['night_fishing', 'Noćni ribolov'],
+              ['free', 'Besplatno'],
+              ['child_friendly', 'Pogodno za decu'],
+              ['permit_required', 'Potrebna dozvola'],
+            ].map(([name, label]) => (
+              <label key={name}>
+                <input type="checkbox" name={name}
+                  checked={form[name]} onChange={change} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         {error && <div className="alert alert-error">{error}</div>}
 
-        <div className="location-actions">
+        <div className="user-actions">
+          <Link className="btn secondary" to={back.to}>Odustani</Link>
           <button className="btn" type="submit" disabled={saving}>
             {saving ? 'Čuvanje...' : 'Sačuvaj'}
           </button>
-          <Link to="/locations">Odustani</Link>
         </div>
       </form>
-    </main>
+    </Page>
   )
 }

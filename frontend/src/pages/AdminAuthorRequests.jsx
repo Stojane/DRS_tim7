@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import api, { API_URL, TOKEN_KEY, errorMessage } from '../api/client'
+import Empty from '../components/Empty'
+import Page from '../components/Page'
 import './users.css'
 
 const STATUS_LABELS = {
@@ -45,15 +47,18 @@ function RequestCard({ item, onDecision }) {
   return (
     <div className="card request">
       <div className="request-heading">
-        <div>
-          <h3>{item.user.first_name} {item.user.last_name}</h3>
-          <p>{item.user.email}</p>
+        <div className="person">
+          <span className="initials" aria-hidden="true">{item.user.first_name[0]}{item.user.last_name[0]}</span>
+          <div>
+            <h3>{item.user.first_name} {item.user.last_name}</h3>
+            <p>{item.user.email}</p>
+          </div>
         </div>
         <strong className={`request-status ${item.status}`}>{STATUS_LABELS[item.status]}</strong>
       </div>
 
       {item.status === 'REJECTED' && (
-        <p>Razlog: {item.reason}</p>
+        <p className="request-reason">Razlog: {item.reason}</p>
       )}
 
       {item.status === 'PENDING' && (
@@ -189,20 +194,22 @@ export default function AdminAuthorRequests() {
   }
 
   return (
-    <main className="page users-page">
-      <h1>Zahtevi za ulogu autora</h1>
-      <p className={connected ? 'muted live on' : 'muted live'}>
-        {connected
-          ? 'Obaveštenja uživo su povezana.'
-          : 'Obaveštenja uživo nisu povezana.'}
-      </p>
-
+    <Page
+      title="Zahtevi za ulogu autora"
+      note={(
+        <p className={connected ? 'live on' : 'live'}>
+          {connected
+            ? 'Obaveštenja uživo su povezana.'
+            : 'Obaveštenja uživo nisu povezana.'}
+        </p>
+      )}
+    >
       {error && <div className="alert alert-error">{error}</div>}
 
-      {!items && !error && <p>Učitavanje zahteva...</p>}
+      {!items && !error && <p className="card">Učitavanje zahteva...</p>}
 
       {items?.length === 0 && (
-        <p>Nema zahteva za ulogu autora.</p>
+        <Empty text="Nema zahteva za ulogu autora." />
       )}
 
       {items?.map((item) => (
@@ -212,6 +219,6 @@ export default function AdminAuthorRequests() {
           onDecision={updateRequest}
         />
       ))}
-    </main>
+    </Page>
   )
 }

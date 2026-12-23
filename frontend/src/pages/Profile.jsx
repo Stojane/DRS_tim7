@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import AuthorRequestButton from '../components/AuthorRequestButton'
+import Page from '../components/Page'
 import ProfilePhoto from '../components/ProfilePhoto'
 import { GENDERS, ROLE_LABELS, ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
@@ -77,8 +78,7 @@ export default function Profile() {
   }
 
   return (
-    <main className="page users-page">
-      <h1>Moj profil</h1>
+    <Page title="Moj profil">
       <div className="profile-layout">
         <section className="card profile-summary">
           <ProfilePhoto user={user} />
@@ -115,6 +115,6 @@ export default function Profile() {
           </div>
         </form>
       </div>
-    </main>
+    </Page>
   )
 }

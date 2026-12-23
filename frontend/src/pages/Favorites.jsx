@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import Empty from '../components/Empty'
 import FavoriteButton from '../components/FavoriteButton'
+import Icon from '../components/Icon'
+import Page from '../components/Page'
 import { DIFFICULTY_LABELS, locationImageUrl } from '../utils/locations'
 import './locations.css'
 
@@ -24,29 +27,33 @@ export default function Favorites() {
   }
 
   return (
-    <main className="page">
-      <h1>Omiljene lokacije</h1>
+    <Page title="Omiljene lokacije">
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {!locations && !error && <p role="status">Učitavanje lokacija…</p>}
+      {!locations && !error && <p className="card" role="status">Učitavanje lokacija…</p>}
       {locations?.length === 0 && (
-        <p>Još nemate omiljenih lokacija. <Link to="/locations">Pogledajte lokacije</Link></p>
+        <Empty text="Još nemate omiljenih lokacija.">
+          <Link className="btn" to="/locations">Pogledajte lokacije</Link>
+        </Empty>
       )}
       <div className="location-grid">
         {locations?.map(location => (
           <article className="card location-card" key={location.id}>
-            {location.has_image && (
-              <Link to={`/locations/${location.id}`} tabIndex={-1} aria-hidden="true">
+            <Link className="location-photo" to={`/locations/${location.id}`}>
+              {location.has_image && (
                 <img src={locationImageUrl(location.id)} alt="" className="location-cover" />
-              </Link>
-            )}
+              )}
+              <h2>{location.name}</h2>
+            </Link>
             <div className="location-body">
-              <h2><Link to={`/locations/${location.id}`}>{location.name}</Link></h2>
-              <p>{location.water_type} · {DIFFICULTY_LABELS[location.difficulty]}</p>
+              <ul className="location-meta">
+                <li><Icon name="water" />{location.water_type}</li>
+                <li><Icon name="level" />{DIFFICULTY_LABELS[location.difficulty]}</li>
+              </ul>
               <FavoriteButton location={{ ...location, is_favorite: true }} onRemove={remove} />
             </div>
           </article>
         ))}
       </div>
-    </main>
+    </Page>
   )
 }

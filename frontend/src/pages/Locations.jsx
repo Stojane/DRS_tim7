@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import Empty from '../components/Empty'
+import Icon from '../components/Icon'
+import Page from '../components/Page'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, locationImageUrl } from '../utils/locations'
@@ -20,22 +23,17 @@ export default function Locations() {
   }, [])
 
   return (
-    <main className="page">
-      <div className="location-heading">
-        <h1>Ribolovne lokacije</h1>
-
-        {user?.role === ROLES.AUTHOR && (
-          <Link className="btn accent" to="/locations/new">
-            Nova lokacija
-          </Link>
-        )}
-      </div>
-
-      {loading && <p>Učitavanje lokacija...</p>}
+    <Page
+      title="Ribolovne lokacije"
+      actions={user?.role === ROLES.AUTHOR && (
+        <Link className="btn accent" to="/locations/new"><Icon name="plus" />Nova lokacija</Link>
+      )}
+    >
+      {loading && <p className="card">Učitavanje lokacija...</p>}
       {error && <div className="alert alert-error">{error}</div>}
 
       {!loading && !error && locations.length === 0 && (
-        <p>Trenutno nema ribolovnih lokacija.</p>
+        <Empty text="Trenutno nema ribolovnih lokacija." />
       )}
 
       <div className="location-grid">
@@ -45,25 +43,22 @@ export default function Locations() {
             key={location.id}
             to={`/locations/${location.id}`}
           >
-            {location.has_image ? (
-              <img
-                src={locationImageUrl(location.id)}
-                alt={location.name}
-                className="location-cover"
-              />
-            ) : (
-              <div className="location-cover location-placeholder">
-                Nema slike
-              </div>
-            )}
-
-            <span className={`location-level ${location.difficulty}`}>
-              Težina: {DIFFICULTY_LABELS[location.difficulty]}
-            </span>
+            <div className="location-photo">
+              {location.has_image && (
+                <img src={locationImageUrl(location.id)} alt="" className="location-cover" />
+              )}
+              <span className={`location-level ${location.difficulty}`}>
+                Težina: {DIFFICULTY_LABELS[location.difficulty]}
+              </span>
+              <h2>{location.name}</h2>
+            </div>
 
             <div className="location-body">
-              <h2>{location.name}</h2>
-              <p>{location.water_type}</p>
+              <ul className="location-meta">
+                <li><Icon name="water" />{location.water_type}</li>
+                <li><Icon name="season" />{location.season}</li>
+                <li><Icon name="clock" />{location.trip_duration_minutes} min</li>
+              </ul>
               <ul className="fish-list" aria-label="Ciljne ribe">
                 {location.target_fish.map(fish => <li key={fish}>{fish}</li>)}
               </ul>
@@ -71,6 +66,6 @@ export default function Locations() {
           </Link>
         ))}
       </div>
-    </main>
+    </Page>
   )
 }

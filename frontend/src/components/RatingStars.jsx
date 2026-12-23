@@ -27,9 +27,12 @@ export default function RatingStars({ location }) {
   return (
     <div className="rating">
       <div aria-live="polite">
-        {rating.rating_count
-          ? `Prosek ${rating.average_rating.toLocaleString('sr-Latn-RS')} / 5 · Broj ocena ${rating.rating_count}`
-          : 'Još nema ocena'}
+        {rating.rating_count ? (
+          <div className="rating-average">
+            <strong>{rating.average_rating.toLocaleString('sr-Latn-RS')}</strong>
+            <span>Prosek od 5<br />Broj ocena: {rating.rating_count}</span>
+          </div>
+        ) : <div className="rating-none">Još nema ocena</div>}
         {rating.my_rating && <div>Vaša ocena je {rating.my_rating} od 5.</div>}
       </div>
       {isOwner ? <small>Ne možete oceniti svoju lokaciju.</small> : (

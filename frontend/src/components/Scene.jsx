@@ -36,24 +36,28 @@ export default function Scene() {
 
       {fish.map(({ x, y, scale, color }) => (
         <g key={x} transform={`translate(${x} ${y}) scale(${scale})`}>
-          <path d={FISH} fill={color} />
-          <circle cx="20" cy="-5" r="3" fill="#f5f5f5" opacity="0.8" />
+          <g className="swim" style={{ animationDuration: `${9 / scale}s` }}>
+            <path d={FISH} fill={color} />
+            <circle cx="20" cy="-5" r="3" fill="#f5f5f5" opacity="0.8" />
+          </g>
         </g>
       ))}
 
-      <path d="M588 268Q560 330 562 432V622" fill="none" stroke="#f5f5f5" strokeWidth="1.6" opacity="0.75" />
-      <ellipse cx="562" cy="434" rx="26" ry="4" fill="none" stroke="#f5f5f5" strokeWidth="1.6" opacity="0.6" />
-      <path d="M562 620v14a9 9 0 1 1-17 4" fill="none" stroke="#f5f5f5" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="562" cy="616" r="7" fill="#e94560" />
+      <g className="float">
+        <path d="M588 268Q560 330 562 432V622" fill="none" stroke="#f5f5f5" strokeWidth="1.6" opacity="0.75" />
+        <ellipse cx="562" cy="434" rx="26" ry="4" fill="none" stroke="#f5f5f5" strokeWidth="1.6" opacity="0.6" />
+        <path d="M562 620v14a9 9 0 1 1-17 4" fill="none" stroke="#f5f5f5" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="562" cy="616" r="7" fill="#e94560" />
 
-      <g>
-        <path d="M700 352L588 268" stroke="#0e0e1c" strokeWidth="4" strokeLinecap="round" />
-        <path d="M722 404C716 366 724 336 746 332S780 356 778 404Z" fill="#0e0e1c" />
-        <path d="M742 346L700 354" stroke="#0e0e1c" strokeWidth="13" strokeLinecap="round" />
-        <circle cx="748" cy="314" r="16" fill="#0e0e1c" />
-        <path d="M722 309C734 294 762 292 774 307Z" fill="#e94560" />
-        <path d="M648 396H868C858 428 838 446 812 446H698C672 446 656 424 648 396Z" fill="#0e0e1c" />
-        <path d="M648 396H868L865 405H652Z" fill="#f5f5f5" />
+        <g>
+          <path d="M700 352L588 268" stroke="#0e0e1c" strokeWidth="4" strokeLinecap="round" />
+          <path d="M722 404C716 366 724 336 746 332S780 356 778 404Z" fill="#0e0e1c" />
+          <path d="M742 346L700 354" stroke="#0e0e1c" strokeWidth="13" strokeLinecap="round" />
+          <circle cx="748" cy="314" r="16" fill="#0e0e1c" />
+          <path d="M722 309C734 294 762 292 774 307Z" fill="#e94560" />
+          <path d="M648 396H868C858 428 838 446 812 446H698C672 446 656 424 648 396Z" fill="#0e0e1c" />
+          <path d="M648 396H868L865 405H652Z" fill="#f5f5f5" />
+        </g>
       </g>
     </svg>
   )

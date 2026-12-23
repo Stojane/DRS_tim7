@@ -119,6 +119,7 @@ def create_location():
 Svaka stranica (`frontend/src/pages/`) ima jednog vlasnika. Delovi koji se ubacuju na tuđu stranicu rade se kao
 zasebne komponente u `frontend/src/components/`: `AuthorRequestButton` u `Profile.jsx`, a `RatingStars`,
 `FavoriteButton` i `Comments` u `LocationDetail.jsx`.
+Stranice sa sadržajem koriste zajednički okvir `Page` (naslov, link nazad, dugmad u zaglavlju), a prazne liste `Empty`.
 
 ### Izmena profila
 

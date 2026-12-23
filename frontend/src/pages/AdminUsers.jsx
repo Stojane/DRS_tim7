@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
+import ConfirmDialog from '../components/ConfirmDialog'
+import Page from '../components/Page'
 import { ROLE_LABELS } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import './users.css'
@@ -48,11 +50,10 @@ export default function AdminUsers() {
   }
 
   return (
-    <main className="page users-page">
-      <h1>Korisnici platforme</h1>
+    <Page title="Korisnici platforme">
       {error && <div className="alert alert-error" role="alert">{error}</div>}
       {message && <div className="alert alert-success" role="status">{message}</div>}
-      {!users && !error && <p role="status">Učitavanje korisnika…</p>}
+      {!users && !error && <p className="card" role="status">Učitavanje korisnika…</p>}
       {users && (
         <div className="card user-list">
           <table aria-label="Korisnici platforme">
@@ -60,7 +61,12 @@ export default function AdminUsers() {
             <tbody>
               {users.map((account) => (
                 <tr key={account.id}>
-                  <th scope="row">{account.first_name} {account.last_name}</th>
+                  <th scope="row">
+                    <span className="person">
+                      <span className="initials" aria-hidden="true">{account.first_name[0]}{account.last_name[0]}</span>
+                      {account.first_name} {account.last_name}
+                    </span>
+                  </th>
                   <td>{account.email}</td>
                   <td><span className={`user-role ${account.role}`}>{ROLE_LABELS[account.role]}</span></td>
                   <td>{account.id === user.id ? <span className="muted">Vaš nalog</span> : (
@@ -73,17 +79,10 @@ export default function AdminUsers() {
           </table>
         </div>
       )}
-      <dialog ref={dialog} aria-labelledby="delete-title" aria-describedby="delete-info"
-        onCancel={(event) => { if (deleting) event.preventDefault() }}>
-        <h2 id="delete-title">Obrisati nalog?</h2>
-        <p id="delete-info">Trajno ćete obrisati nalog <strong>{selected?.email}</strong> i sve njegove podatke.</p>
-        <div className="user-actions">
-          <button className="btn secondary" disabled={deleting} onClick={() => dialog.current.close()}>Odustani</button>
-          <button className="btn danger" disabled={deleting} onClick={deleteUser}>
-            {deleting ? 'Brisanje…' : 'Obriši nalog'}
-          </button>
-        </div>
-      </dialog>
-    </main>
+      <ConfirmDialog ref={dialog} title="Obrisati nalog?" confirmText="Obriši nalog"
+        busy={deleting} onConfirm={deleteUser}>
+        Trajno ćete obrisati nalog <strong>{selected?.email}</strong> i sve njegove podatke.
+      </ConfirmDialog>
+    </Page>
   )
 }
