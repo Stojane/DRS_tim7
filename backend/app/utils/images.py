@@ -4,7 +4,9 @@ from warnings import catch_warnings, simplefilter
 from PIL import Image
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
-IMAGE_TYPES = {"JPEG": "image/jpeg", "PNG": "image/png"}
+IMAGE_FORMATS = ("JPEG", "PNG")
+# MPO je JPEG sa više slika u jednom fajlu, prave ga neki telefoni.
+IMAGE_TYPES = {"JPEG": "image/jpeg", "MPO": "image/jpeg", "PNG": "image/png"}
 
 
 def image_type(content):
@@ -12,11 +14,11 @@ def image_type(content):
         with catch_warnings():
             simplefilter("error", Image.DecompressionBombWarning)
 
-            with Image.open(BytesIO(content), formats=list(IMAGE_TYPES)) as image:
+            with Image.open(BytesIO(content), formats=IMAGE_FORMATS) as image:
                 mimetype = IMAGE_TYPES[image.format]
                 image.verify()
 
-            with Image.open(BytesIO(content), formats=list(IMAGE_TYPES)) as image:
+            with Image.open(BytesIO(content), formats=IMAGE_FORMATS) as image:
                 image.load()
 
             return mimetype
