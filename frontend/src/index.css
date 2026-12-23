@@ -40,6 +40,8 @@ a { color: var(--slate); text-underline-offset: 3px; }
 
 /* Tamni pojas preko cele širine, iza navigacije i naslova stranice. */
 .page::before { content: ''; position: absolute; inset: 0 0 auto; z-index: -1; height: 250px; background: var(--navy); }
+/* Naslov nosi pojas sa sobom, pa i dugačak naziv u više redova ostaje na tamnoj podlozi. */
+.page > :is(h1, .location-heading, .back-link, .live) { border-image: conic-gradient(var(--navy) 0 0) fill 0 / 0 / 1rem 100vw 1.5rem; }
 .page { max-width: 1120px; margin: 2.5rem auto; padding: 0 1.25rem; color: #fff; }
 .page > p:not(.muted) { background: var(--surface); color: var(--navy); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem 1.5rem; margin: 0 0 1.5rem; }
 .card { background: var(--surface); color: var(--navy); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.75rem; }
