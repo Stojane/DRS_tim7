@@ -4,10 +4,11 @@ import api, { errorMessage } from '../api/client'
 import CardSkeletons from '../components/CardSkeletons'
 import Empty from '../components/Empty'
 import Icon from '../components/Icon'
+import LocationCard from '../components/LocationCard'
 import Page from '../components/Page'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
-import { DIFFICULTY_LABELS, filterLocations, fishOptions, locationImageUrl, waterOptions } from '../utils/locations'
+import { DIFFICULTY_LABELS, filterLocations, fishOptions, SORT_LABELS, sortLocations, waterOptions } from '../utils/locations'
 import './locations.css'
 
 const NO_FILTER = { name: '', fish: '', water: '', difficulty: '' }
@@ -18,7 +19,8 @@ export default function Locations() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState(NO_FILTER)
-  const shown = filterLocations(locations, filter)
+  const [sort, setSort] = useState('newest')
+  const shown = sortLocations(filterLocations(locations, filter), sort)
 
   useEffect(() => {
     api.get('/locations')
@@ -76,7 +78,15 @@ export default function Locations() {
               ))}
             </select>
           </div>
-          <p role="status">Prikazano {shown.length} od {locations.length}</p>
+          <div className="location-order">
+            <p role="status">Prikazano {shown.length} od {locations.length}</p>
+            <label htmlFor="sort">Poređaj</label>
+            <select id="sort" value={sort} onChange={event => setSort(event.target.value)}>
+              {Object.entries(SORT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
         </form>
       )}
 
@@ -87,37 +97,7 @@ export default function Locations() {
       )}
 
       <div className="location-grid">
-        {shown.map(location => (
-          <Link
-            className="card location-card"
-            key={location.id}
-            to={`/locations/${location.id}`}
-          >
-            <div className="location-photo">
-              {location.has_image && (
-                <img src={locationImageUrl(location.id)} alt="" className="location-cover" />
-              )}
-              <div className="location-badges">
-                <span className={`location-level ${location.difficulty}`}>
-                  Težina: {DIFFICULTY_LABELS[location.difficulty]}
-                </span>
-                {location.user_id === user?.id && <span className="location-own">Vaša lokacija</span>}
-              </div>
-              <h2>{location.name}</h2>
-            </div>
-
-            <div className="location-body">
-              <ul className="location-meta">
-                <li><Icon name="water" />{location.water_type}</li>
-                <li><Icon name="season" />{location.season}</li>
-                <li><Icon name="clock" />{location.trip_duration_minutes} min</li>
-              </ul>
-              <ul className="fish-list" aria-label="Ciljne ribe">
-                {location.target_fish.map(fish => <li key={fish}>{fish}</li>)}
-              </ul>
-            </div>
-          </Link>
-        ))}
+        {shown.map(location => <LocationCard key={location.id} location={location} />)}
       </div>
     </Page>
   )

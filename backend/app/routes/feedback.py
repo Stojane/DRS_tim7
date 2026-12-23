@@ -22,6 +22,18 @@ def rating_summary(location_id, user_id):
     }
 
 
+def all_ratings():
+    """Prosek i broj ocena po lokaciji, jednim upitom za celu listu."""
+    rows = db.session.execute(
+        db.select(Rating.location_id, db.func.avg(Rating.value), db.func.count())
+        .group_by(Rating.location_id)
+    )
+    return {
+        location_id: {"average_rating": round(float(average), 2), "rating_count": count}
+        for location_id, average, count in rows
+    }
+
+
 def favorite_summary(location_id, user_id):
     return {
         "favorite_count": Favorite.query.filter_by(location_id=location_id).count(),

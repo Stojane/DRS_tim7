@@ -167,6 +167,7 @@ Postojeći korisnici i lokacije ostaju u bazi. Za samo kreiranje tabela dovoljna
   Ponovljeni zahtev daje isto stanje. `GET /api/users/me/favorites` vraća samo lokacije
   trenutnog korisnika, dostupne na stranici `/favorites`. Dodavanje u omiljene je odvojeno
   od praćenja ulova.
+- Lista `GET /api/locations` uz svaku lokaciju vraća `average_rating` i `rating_count`.
 - Detalji lokacije sadrže `average_rating`, `rating_count`, `my_rating`, `favorite_count`
   i `is_favorite`. Prosek se računa iz svih važećih ocena i zaokružuje na dve decimale.
   Bez ocena je `null`. Lični podaci o oceni i omiljenim lokacijama zavise od prijavljenog

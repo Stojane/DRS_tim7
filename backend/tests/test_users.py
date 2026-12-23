@@ -244,6 +244,17 @@ class UserTests(unittest.TestCase):
         self.assertEqual(details["my_rating"], 5)
         self.assertIsNone(self.client.get(path, headers=self.headers[Role.AUTHOR]).json["my_rating"])
 
+    def test_location_list_contains_ratings(self):
+        rated, unrated = self.create_location(), self.create_location()
+        for headers, value in [(self.user, 5), (self.admin, 2)]:
+            self.client.post(rated + "/rating", headers=headers, json={"value": value})
+        listed = {
+            f"/api/locations/{item['id']}": (item["average_rating"], item["rating_count"])
+            for item in self.client.get("/api/locations", headers=self.user).json
+        }
+        self.assertEqual(listed[rated], (3.5, 2))
+        self.assertEqual(listed[unrated], (None, 0))
+
     def test_favorites_are_personal_and_unique(self):
         path = self.create_location()
         url = path + "/favorite"

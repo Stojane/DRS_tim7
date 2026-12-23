@@ -3,6 +3,7 @@ import api, { errorMessage } from '../api/client'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { showToast } from '../utils/toast'
+import PhotoZoom from './PhotoZoom'
 import './feedback.css'
 
 function CommentPhoto({ locationId, commentId }) {
@@ -30,12 +31,7 @@ function CommentPhoto({ locationId, commentId }) {
     }
   }, [locationId, commentId])
 
-  return src && (
-    <img
-      src={src}
-      alt="Slika ulova"
-    />
-  )
+  return src && <PhotoZoom src={src} alt="Slika ulova" />
 }
 
 export default function Comments({ locationId }) {

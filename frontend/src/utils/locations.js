@@ -45,6 +45,20 @@ export function filterLocations(locations, { name, fish, water, difficulty }) {
   )
 }
 
+export const SORT_LABELS = {
+  newest: 'Najnovije',
+  rating: 'Najbolje ocenjene',
+}
+
+// Server vraća lokacije od najnovije. Kad je prosek isti, prednost ima lokacija sa više ocena.
+export function sortLocations(locations, sort) {
+  if (sort !== 'rating') return locations
+  return [...locations].sort((first, second) =>
+    (second.average_rating ?? 0) - (first.average_rating ?? 0)
+    || second.rating_count - first.rating_count
+  )
+}
+
 export function validateLocationForm(form) {
   const errors = {}
   const values = {}

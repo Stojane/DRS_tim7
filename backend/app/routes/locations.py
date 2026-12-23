@@ -8,7 +8,7 @@ from ..extensions import db
 from ..models import Location, Role
 from ..utils.auth import get_current_user, login_required, role_required
 from ..utils.validation import validate_location_fields
-from .feedback import favorite_summary, rating_summary
+from .feedback import all_ratings, favorite_summary, rating_summary
 
 bp = Blueprint("locations", __name__, url_prefix="/api/locations")
 
@@ -79,7 +79,13 @@ def list_locations():
         Location.created_at.desc()
     ).all()
 
-    return jsonify([location.to_dict() for location in locations])
+    ratings = all_ratings()
+    no_rating = {"average_rating": None, "rating_count": 0}
+
+    return jsonify([
+        {**location.to_dict(), **ratings.get(location.id, no_rating)}
+        for location in locations
+    ])
 
 
 @bp.get("/<int:location_id>")

@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import FavoriteButton from '../components/FavoriteButton'
 import Icon from '../components/Icon'
 import Page from '../components/Page'
+import PhotoZoom from '../components/PhotoZoom'
 import RatingStars from '../components/RatingStars'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
@@ -96,11 +97,7 @@ export default function LocationDetail() {
 
       <section className="card location-detail">
         {location.has_image && (
-          <img
-            src={locationImageUrl(location.id)}
-            alt={location.name}
-            className="location-detail-image"
-          />
+          <PhotoZoom src={locationImageUrl(location.id)} alt={location.name} />
         )}
 
         <div className="location-side">
