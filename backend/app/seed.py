@@ -11,13 +11,11 @@ from pathlib import Path
 import click
 
 from .extensions import db
-from .models import AuthorRequest, AuthorRequestStatus, Comment
-from .models import Difficulty, Favorite, Gender, Location, Rating, Role, User
+from .models import Comment, Difficulty, Favorite, Gender, Location, Rating, Role, User
 
 TEST_PASSWORD = "Test1234!"
 
 TEST_USERS = [
-    ("zahtev@drs.test", "Test", "Ribolovac", Gender.MALE, Role.FISHERMAN),
     ("admin@drs.test", "Admin", "Adminović", Gender.MALE, Role.ADMIN),
     ("ribolovac@drs.test", "Pera", "Perić", Gender.MALE, Role.FISHERMAN),
     ("autor1@drs.test", "Marko", "Marković", Gender.MALE, Role.AUTHOR),
@@ -157,16 +155,6 @@ def register_commands(app):
             if not db.session.get(Favorite, key):
                 db.session.add(Favorite(user_id=user.id, location_id=location.id))
         db.session.commit()
-
-        # Testni zahtev za autora.
-        candidate = User.query.filter_by(email="zahtev@drs.test").first()
-
-        if candidate and candidate.role == Role.FISHERMAN:
-            if not AuthorRequest.query.filter_by(user_id=candidate.id).first():
-                db.session.add(AuthorRequest(
-                    user_id=candidate.id,
-                    status=AuthorRequestStatus.PENDING,
-                ))
 
         # Primeri komentara.
         location = Location.query.join(Location.author).filter(

@@ -71,7 +71,6 @@ Svi imaju lozinku `Test1234!` (definisano u `backend/app/seed.py`).
 |---|---|---|
 | admin@drs.test | ADMIN | admin funkcije |
 | ribolovac@drs.test | FISHERMAN | običan korisnik, šalje zahtev za autora |
-| zahtev@drs.test | FISHERMAN | ima zahtev za autora na čekanju |
 | autor1@drs.test | AUTHOR | objavljuje lokacije |
 | autor2@drs.test | AUTHOR | provera da autor ne može da menja tuđu lokaciju |
 
