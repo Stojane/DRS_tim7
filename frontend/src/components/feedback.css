@@ -27,7 +27,8 @@
 .comment-list > p { margin: 0; color: var(--muted); }
 .comment { display: flex; gap: 0.9rem; padding: 1.25rem 0; }
 .comment:first-child { padding-top: 0; }
-.comment > div { min-width: 0; }
+.comment > div { flex: 1; min-width: 0; }
+.comment .text-button { align-self: start; }
 .comment + .comment { border-top: 1px solid var(--line); }
 .comment h3 { margin: 0; font-size: 1.15rem; }
 .comment .muted { margin: 0.1rem 0 0.5rem; }

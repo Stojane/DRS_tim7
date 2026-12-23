@@ -68,6 +68,16 @@ def upload_image():
     return jsonify(user.to_dict())
 
 
+@bp.delete("/users/me/image")
+@login_required
+def delete_image():
+    user = get_current_user()
+    user.profile_image = None
+    user.profile_image_mimetype = None
+    db.session.commit()
+    return jsonify(user.to_dict())
+
+
 @bp.get("/users/<int:user_id>/image")
 @login_required
 def profile_image(user_id):

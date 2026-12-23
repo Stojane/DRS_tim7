@@ -4,6 +4,7 @@ import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { formatDate } from '../utils/time'
 import { showToast } from '../utils/toast'
+import ConfirmDialog from './ConfirmDialog'
 import FileInput from './FileInput'
 import PhotoZoom from './PhotoZoom'
 import './feedback.css'
@@ -46,6 +47,9 @@ export default function Comments({ locationId }) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const fileInput = useRef(null)
+  const [selected, setSelected] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const dialog = useRef(null)
 
   const canComment = [ROLES.FISHERMAN, ROLES.AUTHOR].includes(user?.role)
 
@@ -114,6 +118,27 @@ export default function Comments({ locationId }) {
     }
   }
 
+  function askDelete(item) {
+    setSelected(item)
+    dialog.current.showModal()
+  }
+
+  async function deleteComment() {
+    setError('')
+    setDeleting(true)
+
+    try {
+      await api.delete(`/locations/${locationId}/comments/${selected.id}`)
+      setItems((current) => current.filter((item) => item.id !== selected.id))
+      showToast('Komentar je obrisan.')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setDeleting(false)
+      dialog.current?.close()
+    }
+  }
+
   return (
     <section className="card comments">
       <h2>Komentari{items?.length > 0 && <span className="count">{items.length}</span>}</h2>
@@ -173,9 +198,20 @@ export default function Comments({ locationId }) {
                 <CommentPhoto locationId={locationId} commentId={item.id} />
               )}
             </div>
+            {(item.user_id === user?.id || user?.role === ROLES.ADMIN) && (
+              <button type="button" className="text-button" aria-label={`Obriši komentar: ${item.title}`}
+                onClick={() => askDelete(item)}>
+                Obriši
+              </button>
+            )}
           </article>
         ))}
       </div>
+
+      <ConfirmDialog ref={dialog} title="Obrisati komentar?" confirmText="Obriši komentar"
+        busy={deleting} onConfirm={deleteComment}>
+        Trajno ćete obrisati komentar <strong>{selected?.title}</strong>.
+      </ConfirmDialog>
     </section>
   )
 }

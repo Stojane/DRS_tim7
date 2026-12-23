@@ -84,6 +84,25 @@ def create_comment(location_id):
     return jsonify(item.to_dict()), 201
 
 
+@bp.delete("/locations/<int:location_id>/comments/<int:comment_id>")
+@login_required
+def delete_comment(location_id, comment_id):
+    item = db.session.get(Comment, comment_id)
+
+    if item is None or item.location_id != location_id:
+        return jsonify(message="Komentar nije pronađen."), 404
+
+    user = get_current_user()
+
+    if item.user_id != user.id and user.role != Role.ADMIN:
+        return jsonify(message="Možete obrisati samo svoj komentar."), 403
+
+    db.session.delete(item)
+    db.session.commit()
+
+    return "", 204
+
+
 @bp.get("/locations/<int:location_id>/comments/<int:comment_id>/image")
 @login_required
 def comment_image(location_id, comment_id):

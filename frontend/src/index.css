@@ -133,6 +133,10 @@ form input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-c
 .btn.danger-outline { background: #fff; color: var(--danger); border-color: #dfaaa6; }
 .btn.danger-outline:hover:not(:disabled) { background: #fdecea; }
 
+.text-button { min-height: 32px; padding: 0 0.25rem; border: 0; border-radius: 6px; background: none; color: var(--danger); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.text-button:hover { text-decoration: underline; }
+.text-button:disabled { opacity: 0.55; cursor: default; }
+
 .row { display: flex; gap: 1rem; }
 .row > .field { flex: 1; min-width: 0; }
 .alert { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { showToast } from '../utils/toast'
 
 export default function ProfilePhoto({ user }) {
   const { refreshUser } = useAuth()
@@ -57,6 +58,22 @@ export default function ProfilePhoto({ user }) {
     }
   }
 
+  async function remove() {
+    setError('')
+    setUploading(true)
+    try {
+      await api.delete('/users/me/image')
+      await refreshUser()
+      setPhoto(null)
+      setSaved(false)
+      showToast('Slika je uklonjena.')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setUploading(false)
+    }
+  }
+
   return (
     <div className="profile-photo">
       {photo ? <img className="avatar" src={photo} alt="Slika profila" /> : (
@@ -64,8 +81,11 @@ export default function ProfilePhoto({ user }) {
       )}
       <input hidden ref={input} type="file" accept="image/jpeg,image/png" onChange={upload} />
       <button type="button" className="btn secondary" disabled={uploading} onClick={() => input.current.click()}>
-        {uploading ? 'Slanje…' : user.has_profile_image ? 'Promeni sliku' : 'Dodaj sliku'}
+        {uploading ? 'Sačekajte…' : user.has_profile_image ? 'Promeni sliku' : 'Dodaj sliku'}
       </button>
+      {user.has_profile_image && (
+        <button type="button" className="text-button" disabled={uploading} onClick={remove}>Ukloni sliku</button>
+      )}
       <small>JPG ili PNG do 5 MB</small>
       {error ? <span role="alert" className="error">{error}</span>
         : saved && !uploading && <span role="status">Slika je sačuvana.</span>}

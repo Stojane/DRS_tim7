@@ -89,6 +89,7 @@ class UserTests(unittest.TestCase):
             ("GET", "users/1/image"), ("GET", "admin/users"), ("DELETE", "admin/users/1"),
             ("POST", "locations/1/rating"), ("POST", "locations/1/favorite"),
             ("DELETE", "locations/1/favorite"), ("GET", "users/me/favorites"),
+            ("DELETE", "users/me/image"), ("DELETE", "locations/1/comments/1"),
         ]:
             with self.subTest(path=path, method=method):
                 response = self.client.open("/api/" + path, method=method)
@@ -143,6 +144,28 @@ class UserTests(unittest.TestCase):
             self.assertEqual(response.mimetype, mime)
             self.assertEqual(response.data, content)
             self.assertTrue(response.cache_control.no_store)
+
+    def test_image_can_be_removed(self):
+        self.upload(picture("PNG"))
+        for _ in range(2):
+            response = self.client.delete("/api/users/me/image", headers=self.user)
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(response.json["has_profile_image"])
+        self.assertEqual(self.client.get("/api/users/1/image", headers=self.user).status_code, 404)
+
+    def test_comment_is_deleted_only_by_its_author_or_admin(self):
+        path, other = self.create_location(), self.create_location()
+        for allowed in [self.user, self.admin]:
+            comment = self.client.post(path + "/comments", headers=self.user,
+                                       json={"title": "Jutro", "text": "Mirna voda."}).json["id"]
+            url = f"{path}/comments/{comment}"
+            # Ni autor lokacije ne briše tuđ komentar.
+            self.assertEqual(self.client.delete(url, headers=self.headers[Role.AUTHOR]).status_code, 403)
+            self.assertEqual(self.client.delete(f"{other}/comments/{comment}", headers=self.user).status_code, 404)
+            self.assertEqual(len(self.client.get(path + "/comments", headers=self.user).json), 1)
+            self.assertEqual(self.client.delete(url, headers=allowed).status_code, 204)
+            self.assertEqual(self.client.delete(url, headers=allowed).status_code, 404)
+            self.assertEqual(self.client.get(path + "/comments", headers=self.user).json, [])
 
     def test_invalid_image_does_not_overwrite_previous_one(self):
         original = picture("PNG")

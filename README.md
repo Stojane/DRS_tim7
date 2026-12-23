@@ -209,7 +209,7 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | POST | `/api/auth/logout` | prijavljen |
 | GET | `/api/auth/me` | prijavljen |
 | GET / PUT | `/api/users/me` | prijavljen |
-| PUT | `/api/users/me/image` | prijavljen |
+| PUT / DELETE | `/api/users/me/image` | prijavljen |
 | GET | `/api/users/<id>/image` | prijavljen |
 | GET | `/api/admin/users` | ADMIN |
 | DELETE | `/api/admin/users/<id>` | ADMIN |
@@ -224,6 +224,7 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | WS | `/ws/admin?token=<JWT>` | ADMIN |
 | GET | `/api/locations/<id>/comments` | prijavljen |
 | POST | `/api/locations/<id>/comments` | FISHERMAN, AUTHOR |
+| DELETE | `/api/locations/<id>/comments/<comment_id>` | autor komentara, ADMIN |
 | GET | `/api/locations/<id>/comments/<comment_id>/image` | prijavljen |
 | GET | `/api/locations` | prijavljen |
 | GET | `/api/locations/<id>` | prijavljen |
