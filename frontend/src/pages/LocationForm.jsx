@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import FileInput from '../components/FileInput'
 import Page from '../components/Page'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, locationImageUrl, validateLocationForm, WATER_TYPES } from '../utils/locations'
@@ -246,17 +247,11 @@ export default function LocationForm() {
               : <div className="image-empty">Ovde će se videti slika</div>}
             <div className="field">
               <label htmlFor="image">Slika lokacije (JPG/PNG, do 5 MB)</label>
-              <input
-                id="image"
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={event => {
-                  const file = event.target.files[0] || null
-                  setImage(file)
-                  setPreview(file && URL.createObjectURL(file))
-                  setErrors(previous => ({ ...previous, image: undefined }))
-                }}
-              />
+              <FileInput id="image" file={image} onChange={file => {
+                setImage(file)
+                setPreview(file && URL.createObjectURL(file))
+                setErrors(previous => ({ ...previous, image: undefined }))
+              }} />
               {hasImage && !image && (
                 <small className="muted">Ako ne izaberete novu, ostaje postojeća slika.</small>
               )}

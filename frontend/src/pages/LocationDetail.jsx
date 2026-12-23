@@ -10,7 +10,7 @@ import PhotoZoom from '../components/PhotoZoom'
 import RatingStars from '../components/RatingStars'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
-import { DIFFICULTY_LABELS, locationImageUrl } from '../utils/locations'
+import { DIFFICULTY_LABELS, formatDuration, locationImageUrl } from '../utils/locations'
 import { showToast } from '../utils/toast'
 import './locations.css'
 
@@ -68,7 +68,7 @@ export default function LocationDetail() {
     ['water', 'Tip vode', location.water_type],
     ['season', 'Sezona', location.season],
     ['sun', 'Doba dana', location.time_of_day],
-    ['clock', 'Trajanje izleta', `${location.trip_duration_minutes} min`],
+    ['clock', 'Trajanje izleta', formatDuration(location.trip_duration_minutes)],
     ['level', 'Težina', DIFFICULTY_LABELS[location.difficulty]],
     ['people', 'Preporučeni broj ribolovaca', location.recommended_anglers],
   ]
@@ -77,7 +77,7 @@ export default function LocationDetail() {
     ['Noćni ribolov', location.night_fishing],
     ['Besplatno', location.free],
     ['Pogodno za decu', location.child_friendly],
-    ['Potrebna dozvola', location.permit_required],
+    ['Potrebna dozvola', location.permit_required, 'warning'],
   ]
 
   const { author } = location
@@ -143,9 +143,9 @@ export default function LocationDetail() {
         </div>
 
         <ul className="location-labels">
-          {labels.map(([label, value]) => (
-            <li key={label} className={value ? 'yes' : ''}>
-              <Icon name={value ? 'check' : 'cross'} />{label}: {value ? 'Da' : 'Ne'}
+          {labels.map(([label, value, yesIcon = 'check']) => (
+            <li key={label} className={value ? yesIcon : ''}>
+              <Icon name={value ? yesIcon : 'cross'} />{label}: {value ? 'Da' : 'Ne'}
             </li>
           ))}
         </ul>

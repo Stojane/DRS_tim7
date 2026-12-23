@@ -62,7 +62,8 @@
 .location-texts p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .location-labels { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .location-labels li { display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.85rem; border-radius: 8px; background: #eff1f5; color: var(--muted); font-weight: 500; }
-.location-labels .yes { background: #e6f4ea; color: #1e6b34; }
+.location-labels .warning { background: #fdf0d8; color: #7a4a00; }
+.location-labels .check { background: #e6f4ea; color: #1e6b34; }
 
 .location-form { max-width: 900px; margin-inline: auto; padding: 0 2rem 2rem; }
 .location-form fieldset { min-width: 0; margin: 0; padding: 1.75rem 0 1rem; border: 0; border-bottom: 1px solid var(--line); }

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { DIFFICULTY_LABELS, locationImageUrl } from '../utils/locations'
+import { DIFFICULTY_LABELS, formatDuration, locationImageUrl } from '../utils/locations'
 import Icon from './Icon'
 
 export default function LocationCard({ location }) {
@@ -33,7 +33,7 @@ export default function LocationCard({ location }) {
           </li>
           <li><Icon name="water" />{location.water_type}</li>
           <li><Icon name="season" />{location.season}</li>
-          <li><Icon name="clock" />{location.trip_duration_minutes} min</li>
+          <li><Icon name="clock" />{formatDuration(location.trip_duration_minutes)}</li>
         </ul>
         <ul className="fish-list" aria-label="Ciljne ribe">
           {location.target_fish.map(fish => <li key={fish}>{fish}</li>)}

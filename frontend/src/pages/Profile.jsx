@@ -5,6 +5,7 @@ import Page from '../components/Page'
 import ProfilePhoto from '../components/ProfilePhoto'
 import { GENDERS, ROLE_LABELS, ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import { formatDate } from '../utils/time'
 import { todayISO, validateProfileFields } from '../utils/validation'
 import './users.css'
 
@@ -84,7 +85,7 @@ export default function Profile() {
           <ProfilePhoto user={user} />
           <h2>{user.first_name} {user.last_name}</h2>
           <span className={`user-role ${user.role}`}>{ROLE_LABELS[user.role]}</span>
-          <p className="muted">Član od {new Date(user.created_at).toLocaleDateString('sr-Latn-RS')}</p>
+          <p className="muted">Član od {formatDate(user.created_at)}</p>
           {user.role === ROLES.FISHERMAN && <AuthorRequestButton />}
         </section>
         <form className="card profile-form" onSubmit={save} noValidate>

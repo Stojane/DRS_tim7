@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import { formatDate } from '../utils/time'
 import { showToast } from '../utils/toast'
+import FileInput from './FileInput'
 import PhotoZoom from './PhotoZoom'
 import './feedback.css'
 
@@ -144,13 +146,7 @@ export default function Comments({ locationId }) {
 
           <div className="field">
             <label htmlFor="comment-image">Slika ulova (opciono)</label>
-            <input
-              id="comment-image"
-              ref={fileInput}
-              type="file"
-              accept="image/jpeg,image/png"
-              onChange={(event) => setImage(event.target.files[0] || null)}
-            />
+            <FileInput id="comment-image" ref={fileInput} file={image} onChange={setImage} />
             {errors.image && <span className="error">{errors.image}</span>}
           </div>
 
@@ -170,7 +166,7 @@ export default function Comments({ locationId }) {
             <div>
               <h3>{item.title}</h3>
               <p className="muted">
-                {item.user.first_name} {item.user.last_name}
+                {item.user.first_name} {item.user.last_name}, {formatDate(item.created_at)}
               </p>
               <p className="comment-text">{item.text}</p>
               {item.has_image && (

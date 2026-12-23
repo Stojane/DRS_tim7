@@ -12,6 +12,13 @@ export function locationImageUrl(id) {
   return `${API_URL}/api/locations/${id}/image`
 }
 
+// 45 -> "45 min", 180 -> "3 h", 150 -> "2 h 30 min"
+export function formatDuration(minutes) {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ')
+}
+
 // Mala slova bez kvačica, pa pretraga "backa" pronalazi i "Bačka".
 function plain(text) {
   return text.trim().toLowerCase().replaceAll('đ', 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
