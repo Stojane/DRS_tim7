@@ -83,7 +83,7 @@ export default function Profile() {
         <section className="card profile-summary">
           <ProfilePhoto user={user} />
           <h2>{user.first_name} {user.last_name}</h2>
-          <span className="user-role">{ROLE_LABELS[user.role]}</span>
+          <span className={`user-role ${user.role}`}>{ROLE_LABELS[user.role]}</span>
           <p className="muted">Član od {new Date(user.created_at).toLocaleDateString('sr-Latn-RS')}</p>
           {user.role === ROLES.FISHERMAN && <AuthorRequestButton />}
         </section>

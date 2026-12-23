@@ -62,7 +62,7 @@ export default function AdminUsers() {
                 <tr key={account.id}>
                   <th scope="row">{account.first_name} {account.last_name}</th>
                   <td>{account.email}</td>
-                  <td><span className="user-role">{ROLE_LABELS[account.role]}</span></td>
+                  <td><span className={`user-role ${account.role}`}>{ROLE_LABELS[account.role]}</span></td>
                   <td>{account.id === user.id ? <span className="muted">Vaš nalog</span> : (
                     <button className="btn danger-outline" onClick={() => confirmDelete(account)}
                       aria-label={`Obriši nalog ${account.email}`}>Obriši</button>

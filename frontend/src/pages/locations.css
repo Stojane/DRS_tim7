@@ -1,93 +1,75 @@
+.back-link { color: #cdd3e2; display: inline-block; margin-bottom: 0.9rem; font-weight: 500; }
+
 .location-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+  margin-bottom: 1.5rem;
 }
-
-.location-heading .btn {
-  text-decoration: none;
-}
+.location-heading h1 { margin: 0; }
+.location-actions { display: flex; align-items: center; gap: 0.75rem; }
 
 .location-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.5rem;
 }
-
 .location-card {
-  color: inherit;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
   text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-
-.location-card:hover {
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
-}
-
-.location-card h2 {
-  font-size: 1.2rem;
-}
-
-.location-cover {
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
+.location-card:hover { border-color: var(--slate); box-shadow: 0 10px 24px #1a1a2e24; }
+.location-cover { display: block; width: 100%; height: 210px; object-fit: cover; }
+.location-placeholder { display: flex; align-items: center; justify-content: center; background: var(--slate-light); color: var(--muted); }
+.location-level {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  padding: 0.25rem 0.75rem;
   border-radius: 6px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
 }
+.location-level.ADVANCED { background: var(--coral-dark); }
+.location-body { display: flex; flex-direction: column; flex: 1; align-items: start; gap: 0.35rem; padding: 1.2rem 1.35rem 1.4rem; overflow-wrap: anywhere; }
+.location-body h2 { font-size: 1.35rem; margin: 0; }
+.location-body h2 a { color: inherit; text-decoration: none; }
+.location-body h2 a:hover { text-decoration: underline; }
+.location-body p { margin: 0; color: var(--muted); }
+.location-body .favorite-action { margin-top: auto; padding-top: 0.9rem; }
 
-.location-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #e7eef2;
-  color: #5b6b76;
-}
-.location-actions {
-  display: flex;
-  gap: 0.5rem;
-}
+.fish-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.fish-list li { padding: 0.2rem 0.7rem; border-radius: 6px; background: var(--slate-light); color: var(--slate); font-size: 0.9rem; font-weight: 600; }
 
-.location-delete {
-  background: #b3261e;
-}
-
-.location-detail-image {
-  width: 100%;
-  max-height: 350px;
-  object-fit: contain;
-  border-radius: 6px;
-}
+.location-detail { padding: 0; overflow: hidden; }
+.location-detail-image { display: block; width: 100%; height: clamp(220px, 42vw, 440px); object-fit: cover; background: var(--navy); }
+.location-detail-body { padding: 0 1.75rem 1.75rem; }
 
 .location-info {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0 0;
 }
+.location-info dt { color: var(--muted); font-size: 0.92rem; margin-bottom: 0.15rem; }
+.location-info dd { margin: 0; font-size: 1.06rem; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
 
-.location-info dt {
-  font-weight: bold;
-  margin-bottom: 0.25rem;
-}
-
-.location-info dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
 .location-checkboxes {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.5rem;
 }
+.location-checkboxes label { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; font-weight: 500; cursor: pointer; }
+.location-checkboxes label:has(:checked) { border-color: var(--slate); background: var(--slate-light); }
 
-.location-checkboxes label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.location-actions {
-  align-items: center;
-}
+@media (max-width: 600px) { .location-detail-body { padding: 0 1.25rem 1.25rem; } }

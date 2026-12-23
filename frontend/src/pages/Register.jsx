@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
 import { GENDERS } from '../constants'
+import Scene from '../components/Scene'
 import { useAuth } from '../context/AuthContext'
 import { todayISO, validatePassword, validateProfileFields } from '../utils/validation'
 
@@ -81,7 +82,8 @@ export default function Register() {
   }
 
   return (
-    <div className="page">
+    <main className="auth">
+      <div className="auth-picture"><Scene /></div>
       <div className="card form-card">
         <h2>Registracija</h2>
         {serverError && <div className="alert alert-error">{serverError}</div>}
@@ -124,6 +126,6 @@ export default function Register() {
           Već imate nalog? <Link to="/login">Prijavite se</Link>
         </p>
       </div>
-    </div>
+    </main>
   )
 }

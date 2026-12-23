@@ -43,10 +43,14 @@ function RequestCard({ item, onDecision }) {
   }
 
   return (
-    <div className="card" style={{ marginBottom: '1rem' }}>
-      <h3>{item.user.first_name} {item.user.last_name}</h3>
-      <p>{item.user.email}</p>
-      <p>Status: <strong>{STATUS_LABELS[item.status]}</strong></p>
+    <div className="card request">
+      <div className="request-heading">
+        <div>
+          <h3>{item.user.first_name} {item.user.last_name}</h3>
+          <p>{item.user.email}</p>
+        </div>
+        <strong className={`request-status ${item.status}`}>{STATUS_LABELS[item.status]}</strong>
+      </div>
 
       {item.status === 'REJECTED' && (
         <p>Razlog: {item.reason}</p>
@@ -187,7 +191,7 @@ export default function AdminAuthorRequests() {
   return (
     <main className="page users-page">
       <h1>Zahtevi za ulogu autora</h1>
-      <p className="muted">
+      <p className={connected ? 'muted live on' : 'muted live'}>
         {connected
           ? 'Obaveštenja uživo su povezana.'
           : 'Obaveštenja uživo nisu povezana.'}

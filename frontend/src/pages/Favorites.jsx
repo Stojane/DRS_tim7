@@ -33,15 +33,17 @@ export default function Favorites() {
       )}
       <div className="location-grid">
         {locations?.map(location => (
-          <article className="card favorite-card" key={location.id}>
-            <Link to={`/locations/${location.id}`}>
-              {location.has_image && (
+          <article className="card location-card" key={location.id}>
+            {location.has_image && (
+              <Link to={`/locations/${location.id}`} tabIndex={-1} aria-hidden="true">
                 <img src={locationImageUrl(location.id)} alt="" className="location-cover" />
-              )}
-              <h2>{location.name}</h2>
-            </Link>
-            <p>{location.water_type} · {DIFFICULTY_LABELS[location.difficulty]}</p>
-            <FavoriteButton location={{ ...location, is_favorite: true }} onRemove={remove} />
+              </Link>
+            )}
+            <div className="location-body">
+              <h2><Link to={`/locations/${location.id}`}>{location.name}</Link></h2>
+              <p>{location.water_type} · {DIFFICULTY_LABELS[location.difficulty]}</p>
+              <FavoriteButton location={{ ...location, is_favorite: true }} onRemove={remove} />
+            </div>
           </article>
         ))}
       </div>

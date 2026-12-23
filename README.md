@@ -57,7 +57,7 @@ Aplikacija: http://localhost:5173
 | Komanda | Šta radi |
 |---|---|
 | `python -m pipenv run flask init-db` | pravi tabele koje ne postoje |
-| `python -m pipenv run flask seed` | pravi tabele i dodaje test naloge |
+| `python -m pipenv run flask seed` | pravi tabele i dodaje test naloge i lokacije sa fotografijama |
 | `python -m pipenv run flask reset-db` | **briše sve** i pravi tabele ponovo (kad se promeni postojeći model) |
 
 Tabele se kreiraju pomoću `db.create_all()`. Ta metoda ne menja postojeće tabele, pa nakon dodavanja kolone
@@ -171,7 +171,7 @@ Postojeći korisnici i lokacije ostaju u bazi. Za samo kreiranje tabela dovoljna
   i `is_favorite`. Prosek se računa iz svih važećih ocena i zaokružuje na dve decimale.
   Bez ocena je `null`. Lični podaci o oceni i omiljenim lokacijama zavise od prijavljenog
   korisnika, pa taj odgovor ne treba deliti između korisnika u kešu.
-- Za probu se prijavi kao `ribolovac@drs.test`, otvori „Test - Tisa“, izaberi ocenu i dodaj
+- Za probu se prijavi kao `ribolovac@drs.test`, otvori „Uvac“, izaberi ocenu i dodaj
   lokaciju u omiljene. Osveži stranicu i proveri listu „Omiljene“. Na nalogu `autor2@drs.test`
   za istu lokaciju vidi se prosek bez mogućnosti ocenjivanja.
 

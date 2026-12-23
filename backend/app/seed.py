@@ -6,10 +6,9 @@
 """
 import os
 from datetime import date
-from io import BytesIO
+from pathlib import Path
 
 import click
-from PIL import Image, ImageDraw
 
 from .extensions import db
 from .models import AuthorRequest, AuthorRequestStatus, Comment
@@ -25,38 +24,22 @@ TEST_USERS = [
     ("autor2@drs.test", "Jovana", "Jovanović", Gender.FEMALE, Role.AUTHOR),
 ]
 
+# Izvori i licence fotografija: seed_images/IZVORI.md
+IMAGES = Path(__file__).parent / "seed_images"
+
 TEST_LOCATIONS = [
-    ("autor1@drs.test", "Test - Dunav", 45.25, 19.85,
-     "Reka", ["Šaran", "Som"], Difficulty.BEGINNER),
+    ("autor1@drs.test", "Dunav kod Sremskih Karlovaca", 45.206, 19.942,
+     "Reka", ["Šaran", "Som"], Difficulty.BEGINNER, "dunav_karlovci.jpg"),
 
-    ("autor1@drs.test", "Test - Fruškogorsko jezero", 45.15, 19.75,
-     "Jezero", ["Šaran", "Karaš"], Difficulty.INTERMEDIATE),
+    ("autor1@drs.test", "Vlasinsko jezero", 42.708, 22.330,
+     "Jezero", ["Šaran", "Grgeč"], Difficulty.INTERMEDIATE, "vlasinsko_jezero.jpg"),
 
-    ("autor2@drs.test", "Test - Kanal", 45.30, 19.85,
-     "Kanal", ["Smuđ", "Štuka"], Difficulty.ADVANCED),
+    ("autor2@drs.test", "Dunav kod Smedereva", 44.673, 20.940,
+     "Reka", ["Smuđ", "Štuka"], Difficulty.ADVANCED, "dunav_smederevo.jpg"),
 
-    ("autor2@drs.test", "Test - Tisa", 45.60, 20.10,
-     "Reka", ["Som", "Šaran"], Difficulty.INTERMEDIATE),
+    ("autor2@drs.test", "Uvac", 43.420, 19.930,
+     "Reka", ["Pastrmka", "Klen"], Difficulty.INTERMEDIATE, "uvac.jpg"),
 ]
-
-
-WATER_COLORS = {"Reka": "#3f7f93", "Jezero": "#2f6f9f", "Kanal": "#5a8a6a"}
-
-
-def demo_image(water_type):
-    """Jednostavna ilustracija (nebo, sunce, obala, voda) za test lokacije."""
-    image = Image.new("RGB", (800, 500), "#cfe6f2")
-    draw = ImageDraw.Draw(image)
-    draw.ellipse((610, 60, 690, 140), fill="#f7d774")
-    draw.polygon([(0, 280), (180, 170), (380, 280), (560, 190), (800, 280)], fill="#7d9f73")
-    draw.rectangle((0, 280, 800, 500), fill=WATER_COLORS.get(water_type, "#3f7f93"))
-
-    for y in range(310, 490, 35):
-        draw.line((60, y, 740, y), fill="#d9ecf2", width=2)
-
-    stream = BytesIO()
-    image.save(stream, format="PNG")
-    return stream.getvalue()
 
 
 def register_commands(app):
@@ -108,7 +91,7 @@ def register_commands(app):
 
         created_locations = 0
 
-        for email, name, lat, lon, water, fish, difficulty in TEST_LOCATIONS:
+        for email, name, lat, lon, water, fish, difficulty, photo in TEST_LOCATIONS:
             author = User.query.filter_by(
                 email=email, role=Role.AUTHOR
             ).first()
@@ -116,6 +99,7 @@ def register_commands(app):
             if author is None:
                 continue
 
+            image = (IMAGES / photo).read_bytes()
             existing = Location.query.filter_by(
                 user_id=author.id, name=name
             ).first()
@@ -123,8 +107,8 @@ def register_commands(app):
             if existing:
                 # Ranije dodate test lokacije nisu imale sliku.
                 if existing.image is None:
-                    existing.image = demo_image(existing.water_type)
-                    existing.image_mimetype = "image/png"
+                    existing.image = image
+                    existing.image_mimetype = "image/jpeg"
                 continue
 
             location = Location(
@@ -141,8 +125,8 @@ def register_commands(app):
                 recommended_anglers=2,
                 equipment_bait="Štap, najlon i mamci",
                 technique="Ribolov sa obale",
-                image=demo_image(water),
-                image_mimetype="image/png",
+                image=image,
+                image_mimetype="image/jpeg",
                 night_fishing=False,
                 free=False,
                 child_friendly=True,
@@ -157,9 +141,9 @@ def register_commands(app):
 
         # Primeri ocena i omiljenih. Ponovljeni seed ne menja već unete ocene.
         for email, owner, name, value in [
-            ("ribolovac@drs.test", "autor1@drs.test", "Test - Dunav", 4),
-            ("autor2@drs.test", "autor1@drs.test", "Test - Dunav", 5),
-            ("ribolovac@drs.test", "autor2@drs.test", "Test - Kanal", 3),
+            ("ribolovac@drs.test", "autor1@drs.test", "Dunav kod Sremskih Karlovaca", 4),
+            ("autor2@drs.test", "autor1@drs.test", "Dunav kod Sremskih Karlovaca", 5),
+            ("ribolovac@drs.test", "autor2@drs.test", "Dunav kod Smedereva", 3),
         ]:
             user = User.query.filter_by(email=email).first()
             location = Location.query.join(Location.author).filter(
@@ -187,13 +171,13 @@ def register_commands(app):
         # Primeri komentara.
         location = Location.query.join(Location.author).filter(
             User.email == "autor1@drs.test",
-            Location.name == "Test - Dunav",
+            Location.name == "Dunav kod Sremskih Karlovaca",
         ).first()
 
         if location:
             for email, title, text in [
-                ("ribolovac@drs.test", "Dobra lokacija", "Odlicno mesto za ribolov."),
-                ("autor2@drs.test", "Preporuka", "Najbolje je doci rano ujutru."),
+                ("ribolovac@drs.test", "Dobra lokacija", "Odlično mesto za ribolov."),
+                ("autor2@drs.test", "Preporuka", "Najbolje je doći rano ujutru."),
             ]:
                 commenter = User.query.filter_by(email=email).first()
 

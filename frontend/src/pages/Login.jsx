@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/client'
+import Scene from '../components/Scene'
 import { useAuth } from '../context/AuthContext'
 import { validateEmail } from '../utils/validation'
 
@@ -47,7 +48,8 @@ export default function Login() {
   }
 
   return (
-    <div className="page">
+    <main className="auth">
+      <div className="auth-picture"><Scene /></div>
       <div className="card form-card">
         <h2>Prijava</h2>
         {registered && !serverError && (
@@ -88,6 +90,6 @@ export default function Login() {
           Nemate nalog? <Link to="/register">Registrujte se</Link>
         </p>
       </div>
-    </div>
+    </main>
   )
 }

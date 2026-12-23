@@ -82,7 +82,7 @@ export default function LocationDetail() {
 
   return (
     <main className="page">
-      <Link to="/locations">Nazad na lokacije</Link>
+      <Link className="back-link" to="/locations">Nazad na lokacije</Link>
 
       <div className="location-heading">
         <h1>{location.name}</h1>
@@ -92,7 +92,7 @@ export default function LocationDetail() {
               Izmeni
             </Link>
             <button
-              className="btn location-delete"
+              className="btn danger-outline"
               onClick={deleteLocation}
               disabled={deleting}
             >
@@ -104,7 +104,7 @@ export default function LocationDetail() {
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <section className="card">
+      <section className="card location-detail">
         {location.has_image && (
           <img
             src={locationImageUrl(location.id)}
@@ -113,19 +113,21 @@ export default function LocationDetail() {
           />
         )}
 
-        <div className="location-feedback" key={location.id}>
-          <RatingStars location={location} />
-          <FavoriteButton location={location} />
-        </div>
+        <div className="location-detail-body">
+          <div className="location-feedback" key={location.id}>
+            <RatingStars location={location} />
+            <FavoriteButton location={location} />
+          </div>
 
-        <dl className="location-info">
-          {fields.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+          <dl className="location-info">
+            {fields.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
       <Comments key={location.id} locationId={location.id} />
     </main>

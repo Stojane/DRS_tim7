@@ -25,7 +25,7 @@ export default function Locations() {
         <h1>Ribolovne lokacije</h1>
 
         {user?.role === ROLES.AUTHOR && (
-          <Link className="btn" to="/locations/new">
+          <Link className="btn accent" to="/locations/new">
             Nova lokacija
           </Link>
         )}
@@ -57,10 +57,17 @@ export default function Locations() {
               </div>
             )}
 
-            <h2>{location.name}</h2>
-            <p>{location.water_type}</p>
-            <p>Težina: {DIFFICULTY_LABELS[location.difficulty]}</p>
-            <p>Ciljne ribe: {location.target_fish.join(', ')}</p>
+            <span className={`location-level ${location.difficulty}`}>
+              Težina: {DIFFICULTY_LABELS[location.difficulty]}
+            </span>
+
+            <div className="location-body">
+              <h2>{location.name}</h2>
+              <p>{location.water_type}</p>
+              <ul className="fish-list" aria-label="Ciljne ribe">
+                {location.target_fish.map(fish => <li key={fish}>{fish}</li>)}
+              </ul>
+            </div>
           </Link>
         ))}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import './feedback.css'
 
 function CommentPhoto({ locationId, commentId }) {
   const [src, setSrc] = useState(null)
@@ -32,7 +33,6 @@ function CommentPhoto({ locationId, commentId }) {
     <img
       src={src}
       alt="Slika ulova"
-      style={{ maxWidth: '100%', maxHeight: '260px' }}
     />
   )
 }
@@ -115,13 +115,13 @@ export default function Comments({ locationId }) {
   }
 
   return (
-    <section className="card" style={{ marginTop: '1rem' }}>
+    <section className="card" style={{ marginTop: '1.5rem' }}>
       <h2>Komentari</h2>
 
       {error && <p className="error" role="alert">{error}</p>}
 
       {canComment && (
-        <form onSubmit={submit} noValidate>
+        <form className="comment-form" onSubmit={submit} noValidate>
           <div className="field">
             <label htmlFor="comment-title">Naslov</label>
             <input
@@ -166,13 +166,12 @@ export default function Comments({ locationId }) {
       {items?.length === 0 && <p>Još nema komentara.</p>}
 
       {items?.map((item) => (
-        <article key={item.id} style={{ marginTop: '1rem' }}>
-          <hr />
+        <article className="comment" key={item.id}>
           <h3>{item.title}</h3>
           <p className="muted">
             {item.user.first_name} {item.user.last_name}
           </p>
-          <p style={{ whiteSpace: 'pre-wrap' }}>{item.text}</p>
+          <p className="comment-text">{item.text}</p>
           {item.has_image && (
             <CommentPhoto locationId={locationId} commentId={item.id} />
           )}

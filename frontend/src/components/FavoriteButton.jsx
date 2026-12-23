@@ -26,7 +26,7 @@ export default function FavoriteButton({ location, onRemove }) {
 
   return (
     <div className="favorite-action">
-      <button className="btn" type="button" onClick={toggle} disabled={saving}>
+      <button className={favorite ? 'btn secondary' : 'btn'} type="button" onClick={toggle} disabled={saving}>
         {favorite ? 'Ukloni iz omiljenih' : 'Dodaj u omiljene'}
       </button>
       {count != null && <small aria-live="polite">U omiljenima kod {count} korisnika</small>}

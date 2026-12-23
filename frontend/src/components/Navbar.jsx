@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ROLE_LABELS, ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 
@@ -13,24 +13,24 @@ export default function Navbar() {
 
   return (
     <nav className="navbar">
-      <Link to="/">🎣 Ribolovne lokacije</Link>
-      <Link to="/locations">Lokacije</Link>
-      {user && <Link to="/favorites">Omiljene</Link>}
-      {user?.role === ROLES.AUTHOR && <Link to="/locations/new">Nova lokacija</Link>}
-      {user?.role === ROLES.ADMIN && <Link to="/admin/users">Korisnici</Link>}
-      {user?.role === ROLES.ADMIN && <Link to="/admin/author-requests">Zahtevi</Link>}
+      <Link className="brand" to="/"><img src="/favicon.svg" alt="" />Ribolovne lokacije</Link>
+      <NavLink to="/locations" end>Lokacije</NavLink>
+      {user && <NavLink to="/favorites">Omiljene</NavLink>}
+      {user?.role === ROLES.AUTHOR && <NavLink to="/locations/new">Nova lokacija</NavLink>}
+      {user?.role === ROLES.ADMIN && <NavLink to="/admin/users">Korisnici</NavLink>}
+      {user?.role === ROLES.ADMIN && <NavLink to="/admin/author-requests">Zahtevi</NavLink>}
       <span className="spacer" />
       {user ? (
         <>
-          <Link to="/profile">
+          <NavLink to="/profile">
             {user.first_name} ({ROLE_LABELS[user.role]})
-          </Link>
+          </NavLink>
           <button onClick={handleLogout}>Odjava</button>
         </>
       ) : (
         <>
-          <Link to="/login">Prijava</Link>
-          <Link to="/register">Registracija</Link>
+          <NavLink to="/login">Prijava</NavLink>
+          <NavLink to="/register">Registracija</NavLink>
         </>
       )}
     </nav>
