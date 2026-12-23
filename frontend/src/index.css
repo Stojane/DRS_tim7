@@ -88,14 +88,25 @@ a { color: var(--slate); text-underline-offset: 3px; }
 .steps p { margin: 0; color: var(--muted); }
 
 .auth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 68px); }
-.auth-picture { position: relative; overflow: hidden; background: var(--navy); }
+/* Crtež ostaje na ekranu dok se duža forma pomera. */
+.auth-picture { position: sticky; top: 0; height: min(100%, 100vh); overflow: hidden; background: var(--navy); }
 .auth .form-card { width: 100%; max-width: 600px; margin: auto; padding: 2.5rem clamp(1.25rem, 4vw, 3rem); background: none; box-shadow: none; }
 .auth .btn { width: 100%; }
-.form-card h2 { font-size: 1.9rem; margin: 0 0 1.5rem; }
+.form-card h2 { font-size: 1.9rem; margin: 0 0 0.5rem; }
+.form-intro { margin: 0 0 1.5rem; color: var(--muted); }
+.auth fieldset { min-width: 0; margin: 0 0 1.25rem; padding: 0 0 0.5rem; border: 0; border-bottom: 1px solid #c3cee0; }
+.auth fieldset:last-of-type { border: 0; margin-bottom: 0; }
+.auth legend { padding: 0; margin-bottom: 0.75rem; font: 600 1.15rem Outfit, 'Segoe UI', sans-serif; }
 
 form .field { display: flex; flex-direction: column; margin-bottom: 1rem; }
 form label { font-size: 0.94rem; font-weight: 600; margin-bottom: 0.35rem; }
 form input, form select, form textarea { width: 100%; min-height: 44px; padding: 0.55rem 0.75rem; border: 1px solid #b9bfcc; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+form .field small { margin-top: 0.3rem; color: var(--muted); font-size: 0.88rem; }
+form .password { position: relative; }
+form .password input { padding-right: 5.2rem; }
+.password button { position: absolute; inset: 1px 1px 1px auto; padding: 0 0.8rem; border: 0; border-radius: 8px; background: none; color: var(--slate); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+.password button:hover { text-decoration: underline; }
+.password input::-ms-reveal { display: none; }
 form textarea { min-height: 96px; resize: vertical; }
 form :is(input, select, textarea):hover { border-color: #8890a5; }
 form :is(input, select, textarea):focus { outline: 3px solid #0f346033; outline-offset: 0; border-color: var(--slate); }
@@ -136,7 +147,7 @@ input[type="file"]::file-selector-button { margin-right: 0.75rem; padding: 0.4re
 @media (max-width: 860px) {
   .auth { grid-template: auto 1fr / minmax(0, 1fr); }
   .auth .form-card { margin: 0 auto; }
-  .auth-picture { height: 170px; }
+  .auth-picture { position: relative; height: 170px; }
 }
 @media (max-width: 600px) {
   h1 { font-size: 1.8rem; }

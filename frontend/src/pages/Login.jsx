@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { errorMessage } from '../api/client'
+import PasswordInput from '../components/PasswordInput'
 import Scene from '../components/Scene'
 import { useAuth } from '../context/AuthContext'
 import { validateEmail } from '../utils/validation'
@@ -52,6 +53,7 @@ export default function Login() {
       <div className="auth-picture"><Scene /></div>
       <div className="card form-card">
         <h2>Prijava</h2>
+        <p className="form-intro">Prijavite se da vidite lokacije i ocene drugih ribolovaca.</p>
         {registered && !serverError && (
           <div className="alert alert-success">Registracija je uspešna. Sada se možete prijaviti.</div>
         )}
@@ -71,9 +73,8 @@ export default function Login() {
           </div>
           <div className="field">
             <label htmlFor="password">Lozinka</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: undefined })) }}
