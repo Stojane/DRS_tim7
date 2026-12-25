@@ -44,7 +44,8 @@ a { color: var(--slate); text-underline-offset: 3px; }
 
 /* Zaglavlje stranice: nebo, obala i voda na koju se naslanja sadržaj. */
 .wrap { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
-.page-header { position: relative; overflow: hidden; color: #fff; background: linear-gradient(var(--navy), #2a4a7d); padding: 2rem 0 7.5rem; min-height: 250px; }
+/* Tamni slojevi se završavaju pre dna, da se pri zumiranju ne vidi tanka linija ispod talasa. */
+.page-header { position: relative; overflow: hidden; color: #fff; background: linear-gradient(var(--navy), #2a4a7d) no-repeat 0 0 / 100% calc(100% - 4px); padding: 2rem 0 7.5rem; min-height: 250px; }
 .page-header .wrap { position: relative; }
 .shore { position: absolute; inset: auto 0 0; width: 100%; height: 235px; overflow: visible; }
 .page-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -64,8 +65,9 @@ a { color: var(--slate); text-underline-offset: 3px; }
 .card > h2:first-child { margin-top: 0; }
 
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero .scene { height: calc(100% - 4px); }
 
-.hero { position: relative; display: grid; align-items: start; min-height: calc(100vh - 170px); overflow: hidden; background: var(--navy); color: #fff; }
+.hero { position: relative; display: grid; align-items: start; min-height: calc(100vh - 170px); overflow: hidden; background: linear-gradient(var(--navy), var(--navy)) no-repeat 0 0 / 100% calc(100% - 4px); color: #fff; }
 .hero-shore { position: absolute; inset: auto 0 -1px; width: 100%; height: 40px; }
 .hero-text { position: relative; max-width: 640px; padding: clamp(2.5rem, 9vh, 6rem) clamp(1rem, 4vw, 3rem); }
 .hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.4rem); margin: 0 0 1rem; }
@@ -171,7 +173,7 @@ form input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-c
   .steps li:last-child { padding-bottom: 0; }
   .steps li::before { top: 2px; left: -10px; }
   .hero-text { padding-top: 2rem; }
-  .hero .scene { top: 42%; height: 58%; }
+  .hero .scene { top: 42%; height: calc(58% - 4px); }
 }
 
 /* Čamac se blago ljulja, ribe plivaju. */
