@@ -1,0 +1,35 @@
+.forecast h2 { margin: 0 0 1.25rem; }
+.forecast p { margin: 0; }
+.forecast .forecast-stale { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; padding: 0.7rem 1rem; border-radius: 8px; background: #fdf0d8; color: #7a4a00; }
+
+.forecast-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 1.75rem 0 1.25rem; padding: 1.5rem 0; border-block: 1px solid var(--line); list-style: none; }
+.forecast-days li { --tone: var(--danger); display: flex; flex-direction: column; gap: 0.75rem; padding-inline: 1.1rem; font-size: 0.95rem; }
+.forecast-days li:first-child { padding-left: 0; }
+.forecast-days li:last-child { padding-right: 0; }
+.forecast-days li + li { border-left: 1px solid var(--line); }
+.forecast-days .GOOD { --tone: #1e6b34; }
+.forecast-days .MODERATE { --tone: #8a5300; }
+.forecast-days h3 { margin: 0; font-size: 1.15rem; }
+.forecast-days h3::first-letter { text-transform: uppercase; }
+.forecast-days h3 small { color: var(--muted); font: 400 0.92rem Figtree, 'Segoe UI', sans-serif; }
+
+.forecast-score { color: var(--tone); font-weight: 600; }
+.forecast-score strong { margin-right: 0.15rem; font: 700 2.6rem/1 Outfit, 'Segoe UI', sans-serif; }
+
+/* Plovak na najlonu pokazuje ocenu: levi kraj je 0, desni 100. */
+.forecast-scale { height: 18px; margin-right: 18px; }
+.forecast-scale::before { content: ''; display: block; height: 2px; margin-right: -18px; background: #9fb2cf; transform: translateY(8px); }
+.forecast-scale span { position: relative; display: block; width: 18px; height: 18px; margin-top: -2px; border: 2px solid var(--navy); border-radius: 50%; background: linear-gradient(var(--coral) 50%, #fff 50%); }
+
+.forecast-days dl { display: grid; gap: 0.5rem; margin: 0; }
+.forecast-days dt { color: var(--muted); font-size: 0.88rem; }
+.forecast-days dd { margin: 0; font-weight: 600; }
+.forecast .forecast-source { color: var(--muted); font-size: 0.92rem; }
+
+/* Na užem ekranu dani idu jedan ispod drugog. */
+@media (max-width: 1000px) {
+  .forecast-days { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .forecast-days li { padding: 1.25rem 0; }
+  .forecast-days li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .forecast-days dl { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+}

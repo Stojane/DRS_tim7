@@ -118,7 +118,7 @@ def create_location():
 
 Svaka stranica (`frontend/src/pages/`) ima jednog vlasnika. Delovi koji se ubacuju na tuđu stranicu rade se kao
 zasebne komponente u `frontend/src/components/`: `AuthorRequestButton` u `Profile.jsx`, a `RatingStars`,
-`FavoriteButton` i `Comments` u `LocationDetail.jsx`.
+`FavoriteButton`, `ForecastPanel` i `Comments` u `LocationDetail.jsx`.
 Stranice sa sadržajem koriste zajednički okvir `Page` (naslov, link nazad, dugmad u zaglavlju), a prazne liste `Empty`.
 
 ### Izmena profila
@@ -200,6 +200,56 @@ Zajedničke funkcije za keš u Redis-u su u `backend/app/utils/cache.py`: `cache
 `invalidate_rankings`, koja briše rang-liste i zove se posle `db.session.commit()`. U keš idu samo podaci koji su
 isti za sve korisnike.
 
+### Prognoza za ribolov
+
+`GET /api/locations/<id>/forecast` vraća trenutne uslove (`current`), pet dana sa ocenom (`days`), vreme preuzimanja
+(`updated_at`) i oznaku `stale`. Podaci su sa [Open-Meteo](https://open-meteo.com/en/docs) API-ja, bez ključa.
+Adresa je u `WEATHER_API_URL` u `backend/.env`; pogrešna adresa simulira kvar API-ja.
+
+Redosled u `backend/app/routes/weather.py`:
+
+1. sveža prognoza iz keša, ako postoji
+2. poziv API-ja, ako ga circuit breaker dozvoljava, zatim ocena dana i upis u keš
+3. ako nova prognoza ne uspe, poslednja sačuvana sa `stale: true`; na stranici se prikazuje vreme podataka
+4. ako nema ni nje, 503 `Prognoza trenutno nije dostupna.`; ostatak stranice lokacije radi normalno
+
+| Šta | Vrednost | Razlog |
+|---|---|---|
+| `cache:weather:fresh:<lat>:<lon>` | TTL 30 min | prognoza se ne menja često, a trenutni uslovi ostaju dovoljno tačni |
+| `cache:weather:last:<lat>:<lon>` | TTL 24 h | rezerva dok API ne radi; starija prognoza više nije korisna |
+| Timeout | 3 s povezivanje, 5 s odgovor | korisnik ne čeka dugo kad je API spor |
+
+Ključ sadrži koordinate, pa se posle izmene položaja lokacije stara prognoza više ne koristi.
+
+**Circuit breaker** (`backend/app/utils/circuit_breaker.py`) čuva stanje u Redis-u, u ključu `weather:cb:state`:
+
+| Stanje | Šta se dešava | Prelaz |
+|---|---|---|
+| `CLOSED` | API se poziva normalno | posle 3 uzastopne greške u `OPEN` |
+| `OPEN` | API se ne poziva, odmah se vraća rezerva | posle 60 s, pri sledećem zahtevu, u `HALF_OPEN` |
+| `HALF_OPEN` | propušta se jedan probni poziv | uspeh u `CLOSED`, greška u `OPEN` |
+
+Greška je istek vremena, prekid veze, odgovor 5xx ili neispravan odgovor. Odgovor 4xx se ne broji, jer znači da API radi.
+Tri greške razlikuju kvar od pojedinačnog prekida, a 60 sekundi daje API-ju vremena da se oporavi. Probni poziv
+dobija samo zahtev koji prvi upiše `weather:cb:probe` (`SET NX EX 10`).
+
+**Ocena povoljnosti** (`backend/app/utils/suitability.py`) računa se za svaki dan, od 0 do 100:
+
+| Parametar | Težina | 100 poena | 0 poena |
+|---|---|---|---|
+| Srednja temperatura | 40% | od 12 do 22 °C | -5 °C i niže, 35 °C i više |
+| Najjači vetar u toku dana | 35% | do 10 km/h | 40 km/h i više |
+| Promena pritiska u toku dana | 25% | do 2 hPa | 12 hPa i više |
+
+Između granica poeni se menjaju ravnomerno. Primer: 14 °C, vetar 22 km/h i promena 6 hPa daju
+0,40 × 100 + 0,35 × 60 + 0,25 × 60 = 76. Temperatura ima najveću težinu jer najviše utiče na aktivnost ribe, vetar
+određuje koliko je pecanje izvodljivo, a nagla promena pritiska smanjuje apetit ribe.
+Kategorije: 0–39 `POOR` (nepovoljno), 40–69 `MODERATE` (umereno), 70–100 `GOOD` (povoljno). Preporuka zavisi od
+kategorije i parametra sa najmanje poena, ako ih ima ispod 70.
+
+Dani se ocenjuju van procesa servera, kroz `multiprocessing.Pool(2)`, sa čekanjem najviše 15 sekundi.
+U ispisu servera uz svaku ocenu stoji PID procesa koji ju je izračunao.
+
 ### Brisanje korisnika
 
 Kad admin obriše korisnika, brišu se i svi njegovi podaci: lokacije (sa njihovim ulovima, ocenama, omiljenima,
@@ -237,6 +287,7 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | POST | `/api/locations` | AUTHOR |
 | PUT / DELETE | `/api/locations/<id>` | vlasnik |
 | GET / PUT | `/api/locations/<id>/image` | GET svi, PUT vlasnik |
+| GET | `/api/locations/<id>/forecast` | prijavljen |
 
 ## Autentifikacija: izabrane vrednosti i obrazloženje
 

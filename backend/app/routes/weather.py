@@ -8,6 +8,7 @@ from ..extensions import db
 from ..models import Location
 from ..utils.auth import login_required
 from ..utils.cache import cache_get, cache_set
+from ..utils.suitability import SuitabilityError, rate_days
 from ..utils.weather import WeatherError, get_weather
 
 bp = Blueprint("weather", __name__, url_prefix="/api")
@@ -36,16 +37,17 @@ def get_forecast(location_id):
     if forecast is not None:
         return jsonify({**forecast, "stale": False})
 
-    # 2. Poziv API-ja (ako ga circuit breaker dozvoljava) i upis u keš
+    # 2. Poziv API-ja (ako ga circuit breaker dozvoljava), ocena dana i upis u keš
     try:
         forecast = get_weather(location.latitude, location.longitude)
+        forecast["days"] = rate_days(forecast["days"])
         cache_set(fresh_key, forecast, FRESH_TTL)
         cache_set(last_key, forecast, LAST_TTL)
         return jsonify({**forecast, "stale": False})
-    except WeatherError as error:
-        current_app.logger.warning("Prognoza nije preuzeta. %s", error)
+    except (WeatherError, SuitabilityError) as error:
+        current_app.logger.warning("Nema nove prognoze. %s", error)
 
-    # 3. API ne radi: poslednja sačuvana prognoza, uz oznaku da je stara
+    # 3. Nema nove prognoze: poslednja sačuvana prognoza, uz oznaku da je stara
     forecast = cache_get(last_key)
     if forecast is not None:
         return jsonify({**forecast, "stale": True})
