@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 import requests
 from flask import current_app
 
+from .circuit_breaker import CircuitBreaker
+
 FORECAST_DAYS = 5
 
 # Najviše 3 sekunde za povezivanje i 5 sekundi za čekanje odgovora.
@@ -22,7 +24,35 @@ FIELDS = {
 
 
 class WeatherError(Exception):
-    """Prognoza nije preuzeta: API ne radi, kasni ili je odgovor neispravan."""
+    """Prognoza nije preuzeta.
+
+    api_failed je False kad kvar nije do API-ja: odbio je zahtev (4xx) ili nije ni pozvan.
+    """
+
+    def __init__(self, message, api_failed=True):
+        super().__init__(message)
+        self.api_failed = api_failed
+
+
+breaker = CircuitBreaker("weather")
+
+
+def get_weather(latitude, longitude):
+    """Poziva API ako circuit breaker dozvoljava i javlja mu ishod."""
+    if not breaker.allow_request():
+        raise WeatherError("Circuit breaker je otvoren, API nije pozvan.", api_failed=False)
+
+    try:
+        weather = fetch_weather(latitude, longitude)
+    except WeatherError as error:
+        if error.api_failed:
+            breaker.record_failure()
+        else:
+            breaker.record_success()  # odgovor 4xx znači da API radi
+        raise
+
+    breaker.record_success()
+    return weather
 
 
 def fetch_weather(latitude, longitude):
@@ -50,6 +80,9 @@ def fetch_weather(latitude, longitude):
             "current": {name: data["current"][field] for field, name in FIELDS.items()},
             "days": summarize_days(data["hourly"]),
         }
+    except requests.HTTPError as error:
+        status = error.response.status_code
+        raise WeatherError(f"API je vratio {status}.", api_failed=status >= 500) from error
     except requests.RequestException as error:
         raise WeatherError(f"API nije dostupan: {error}") from error
     except (KeyError, TypeError, ValueError, IndexError) as error:

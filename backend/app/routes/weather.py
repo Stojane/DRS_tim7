@@ -8,7 +8,7 @@ from ..extensions import db
 from ..models import Location
 from ..utils.auth import login_required
 from ..utils.cache import cache_get, cache_set
-from ..utils.weather import WeatherError, fetch_weather
+from ..utils.weather import WeatherError, get_weather
 
 bp = Blueprint("weather", __name__, url_prefix="/api")
 
@@ -36,9 +36,9 @@ def get_forecast(location_id):
     if forecast is not None:
         return jsonify({**forecast, "stale": False})
 
-    # 2. Poziv API-ja i upis u keš
+    # 2. Poziv API-ja (ako ga circuit breaker dozvoljava) i upis u keš
     try:
-        forecast = fetch_weather(location.latitude, location.longitude)
+        forecast = get_weather(location.latitude, location.longitude)
         cache_set(fresh_key, forecast, FRESH_TTL)
         cache_set(last_key, forecast, LAST_TTL)
         return jsonify({**forecast, "stale": False})
