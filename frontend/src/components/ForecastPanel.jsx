@@ -17,11 +17,31 @@ function formatDay(date) {
   return day.toLocaleDateString('sr-Latn-RS', { weekday: 'long' })
 }
 
+const formatShortDay = date =>
+  new Date(`${date}T00:00`).toLocaleDateString('sr-Latn-RS', { weekday: 'short' })
+
 const formatDayMonth = date =>
   new Date(date).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'numeric' })
 
 const formatTime = date =>
   new Date(date).toLocaleTimeString('sr-Latn-RS', { hour: '2-digit', minute: '2-digit' })
+
+// Površina vode ide kroz ocene svih dana: 0 je dno, 100 vrh crteža.
+function waterPath(days) {
+  const width = 100 / days.length
+  const points = days.map((day, index) => [width * (index + 0.5), 100 - day.score])
+  // Ivice su malo van crteža, da se linija vidi samo na površini.
+  let path = `M-2 ${points[0][1]} H${points[0][0]}`
+
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i]
+    const [previousX, previousY] = points[i - 1]
+    const middle = (previousX + x) / 2
+    path += ` C${middle} ${previousY} ${middle} ${y} ${x} ${y}`
+  }
+
+  return `${path} H102 V102 H-2 Z`
+}
 
 // Prognoza i ocena povoljnosti za ribolov na stranici lokacije.
 export default function ForecastPanel({ locationId }) {
@@ -42,7 +62,7 @@ export default function ForecastPanel({ locationId }) {
 
   if (!forecast) {
     return (
-      <section className="card forecast">
+      <section className="card">
         <h2>Prognoza za ribolov</h2>
         <p role="status">{error || 'Učitavanje prognoze...'}</p>
       </section>
@@ -50,16 +70,47 @@ export default function ForecastPanel({ locationId }) {
   }
 
   const { current, days, stale, updated_at } = forecast
-
-  const facts = [
-    ['temperature', 'Trenutna temperatura', `${Math.round(current.temperature)} °C`],
-    ['wind', 'Trenutni vetar', formatWind(current)],
-    ['pressure', 'Trenutni pritisak', `${Math.round(current.pressure)} hPa`],
-  ]
+  const best = days.reduce((top, day) => (day.score > top.score ? day : top))
 
   return (
     <section className="card forecast">
-      <h2>Prognoza za ribolov</h2>
+      <div className="forecast-top">
+        <div>
+          <h2>Prognoza za ribolov</h2>
+          <p>Najbolja ocena: {formatDay(best.date).toLowerCase()}, {best.score} od 100</p>
+        </div>
+        <dl className="forecast-now">
+          <div>
+            <dt>Trenutna temperatura</dt>
+            <dd><Icon name="temperature" />{Math.round(current.temperature)} °C</dd>
+          </div>
+          <div>
+            <dt>Trenutni vetar</dt>
+            <dd><Icon name="wind" />{formatWind(current)}</dd>
+          </div>
+          <div>
+            <dt>Trenutni pritisak</dt>
+            <dd><Icon name="pressure" />{Math.round(current.pressure)} hPa</dd>
+          </div>
+        </dl>
+      </div>
+
+      {/* Crtež ponavlja ocene iz liste ispod, pa ga čitač ekrana preskače. */}
+      <div className="forecast-water" aria-hidden="true">
+        <div className="forecast-level">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d={waterPath(days)} /></svg>
+          {days.map((day, index) => (
+            <div key={day.date} className="forecast-float"
+              style={{ left: `${(index + 0.5) * 100 / days.length}%`, bottom: `${day.score}%` }}>
+              <strong>{day.score}</strong>
+              <span className="float" style={{ animationDelay: `${index * -0.9}s` }} />
+            </div>
+          ))}
+        </div>
+        <div className="forecast-names">
+          {days.map(day => <span key={day.date}>{formatShortDay(day.date)}</span>)}
+        </div>
+      </div>
 
       {stale && (
         <p className="forecast-stale">
@@ -68,26 +119,13 @@ export default function ForecastPanel({ locationId }) {
         </p>
       )}
 
-      <dl className="location-facts">
-        {facts.map(([icon, label, value]) => (
-          <div key={label}>
-            <Icon name={icon} />
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-
       <ol className="forecast-days">
         {days.map(day => (
-          <li key={day.date} className={day.category}>
+          <li key={day.date}>
             <h3>{formatDay(day.date)} <small>{formatDayMonth(day.date)}</small></h3>
-            <p className="forecast-score"><strong>{day.score}</strong> {CATEGORIES[day.category]}</p>
-            <div className="forecast-scale" aria-hidden="true">
-              <span style={{ left: `${day.score}%` }} />
-            </div>
+            <p className={`forecast-category ${day.category}`}>{CATEGORIES[day.category]}, {day.score}</p>
             <dl>
-              <div><dt>Srednja temperatura</dt><dd>{Math.round(day.temperature)} °C</dd></div>
+              <div><dt>Temperatura</dt><dd>{Math.round(day.temperature)} °C</dd></div>
               <div><dt>Najjači vetar</dt><dd>{formatWind(day)}</dd></div>
               <div><dt>Pritisak</dt><dd>{Math.round(day.pressure)} hPa, promena {Math.round(day.pressure_change)}</dd></div>
             </dl>

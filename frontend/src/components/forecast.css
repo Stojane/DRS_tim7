@@ -1,35 +1,60 @@
-.forecast h2 { margin: 0 0 1.25rem; }
-.forecast p { margin: 0; }
-.forecast .forecast-stale { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.25rem; padding: 0.7rem 1rem; border-radius: 8px; background: #fdf0d8; color: #7a4a00; }
+.card.forecast { padding: 0; overflow: hidden; }
+.forecast :is(h2, p, dl, dd) { margin: 0; }
 
-.forecast-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 1.75rem 0 1.25rem; padding: 1.5rem 0; border-block: 1px solid var(--line); list-style: none; }
-.forecast-days li { --tone: var(--danger); display: flex; flex-direction: column; gap: 0.75rem; padding-inline: 1.1rem; font-size: 0.95rem; }
-.forecast-days li:first-child { padding-left: 0; }
-.forecast-days li:last-child { padding-right: 0; }
+/* Gornji deo je isto nebo kao u zaglavlju stranice. */
+.forecast-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.25rem 2.5rem; padding: 1.75rem 1.75rem 0; background: var(--navy); color: #fff; }
+.forecast-top p, .forecast-now dt { color: #cdd6e8; }
+.forecast-top p { margin-top: 0.4rem; }
+.forecast-now { display: flex; flex-wrap: wrap; gap: 1rem 2.25rem; }
+.forecast-now dt { font-size: 0.88rem; }
+.forecast-now dd { display: flex; align-items: center; gap: 0.45rem; font-size: 1.1rem; font-weight: 600; }
+.forecast-now .icon { color: #ff8096; }
+
+/* Visina vode je ocena: što je dan bolji, plovak je više. */
+.forecast-water { padding-top: 5.5rem; background: linear-gradient(var(--navy), #2a4a7d); }
+.forecast-level { position: relative; height: 150px; }
+.forecast-level svg { display: block; width: 100%; height: 100%; }
+.forecast-level path { fill: #174a80; stroke: #9fc0e8; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.forecast-float { position: absolute; display: grid; justify-items: center; gap: 0.35rem; color: #fff; transform: translate(-50%, 50%); }
+.forecast-float strong { position: absolute; bottom: calc(100% + 0.5rem); font: 700 2.4rem/1 Outfit, 'Segoe UI', sans-serif; }
+.forecast-float span { width: 24px; height: 24px; border: 2px solid var(--navy); border-radius: 50%; background: linear-gradient(var(--coral) 50%, #fff 50%); }
+.forecast-names { display: flex; height: 3rem; align-items: center; background: linear-gradient(#174a80, #12305a); color: #dbe2f0; font-weight: 600; text-align: center; }
+.forecast-names span { flex: 1; }
+@media (min-width: 1001px) { .forecast-names span { visibility: hidden; } }
+
+.forecast .forecast-stale { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 1.75rem; background: #fdf0d8; color: #7a4a00; }
+
+.forecast-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 1.5rem 0; list-style: none; }
+.forecast-days li { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding-inline: 1.25rem; font-size: 0.95rem; }
+.forecast-days li:first-child { padding-left: 1.75rem; }
 .forecast-days li + li { border-left: 1px solid var(--line); }
-.forecast-days .GOOD { --tone: #1e6b34; }
-.forecast-days .MODERATE { --tone: #8a5300; }
 .forecast-days h3 { margin: 0; font-size: 1.15rem; }
 .forecast-days h3::first-letter { text-transform: uppercase; }
-.forecast-days h3 small { color: var(--muted); font: 400 0.92rem Figtree, 'Segoe UI', sans-serif; }
-
-.forecast-score { color: var(--tone); font-weight: 600; }
-.forecast-score strong { margin-right: 0.15rem; font: 700 2.6rem/1 Outfit, 'Segoe UI', sans-serif; }
-
-/* Plovak na najlonu pokazuje ocenu: levi kraj je 0, desni 100. */
-.forecast-scale { height: 18px; margin-right: 18px; }
-.forecast-scale::before { content: ''; display: block; height: 2px; margin-right: -18px; background: #9fb2cf; transform: translateY(8px); }
-.forecast-scale span { position: relative; display: block; width: 18px; height: 18px; margin-top: -2px; border: 2px solid var(--navy); border-radius: 50%; background: linear-gradient(var(--coral) 50%, #fff 50%); }
-
-.forecast-days dl { display: grid; gap: 0.5rem; margin: 0; }
+.forecast-days small { color: var(--muted); font: 400 0.92rem Figtree, 'Segoe UI', sans-serif; }
+.forecast-category { padding: 0.2rem 0.7rem; border-radius: 6px; font-weight: 600; }
+.forecast-category.GOOD { background: #e6f4ea; color: #1e6b34; }
+.forecast-category.MODERATE { background: #fdf0d8; color: #7a4a00; }
+.forecast-category.POOR { background: #fdecea; color: var(--danger); }
+.forecast-days dl { display: grid; gap: 0.5rem; }
 .forecast-days dt { color: var(--muted); font-size: 0.88rem; }
-.forecast-days dd { margin: 0; font-weight: 600; }
-.forecast .forecast-source { color: var(--muted); font-size: 0.92rem; }
+.forecast-days dd { font-weight: 600; }
+.forecast .forecast-source { margin: 0 1.75rem; padding: 1rem 0 1.4rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.92rem; }
 
-/* Na užem ekranu dani idu jedan ispod drugog. */
+/* Na užem ekranu dani idu jedan ispod drugog, pa kratka imena stoje i u vodi. */
 @media (max-width: 1000px) {
-  .forecast-days { grid-template-columns: minmax(0, 1fr); padding: 0; }
-  .forecast-days li { padding: 1.25rem 0; }
+  .forecast-days { grid-template-columns: minmax(0, 1fr); padding: 0 1.75rem; }
+  .forecast-days li, .forecast-days li:first-child { flex-flow: row wrap; align-items: center; gap: 0.6rem 0.75rem; padding: 1.1rem 0; }
   .forecast-days li + li { border-left: 0; border-top: 1px solid var(--line); }
-  .forecast-days dl { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .forecast-days dl, .forecast-days li > p:last-child { flex-basis: 100%; }
+  .forecast-days dl { grid-template-columns: 0.7fr 1fr 1fr; gap: 0.75rem; }
+}
+@media (max-width: 600px) {
+  .forecast-top { padding: 1.25rem 1.25rem 0; }
+  .forecast-now { gap: 0.75rem 1.5rem; }
+  .forecast-water { padding-top: 4.5rem; }
+  .forecast-level { height: 130px; }
+  .forecast-float strong { font-size: 1.8rem; }
+  .forecast-days { padding: 0 1.25rem; }
+  .forecast .forecast-stale { padding-inline: 1.25rem; }
+  .forecast .forecast-source { margin-inline: 1.25rem; }
 }
