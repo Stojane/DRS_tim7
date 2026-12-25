@@ -20,6 +20,8 @@ class Config:
 
     CLIENT_URL = os.getenv("CLIENT_URL", "http://localhost:5173")
 
+    WEATHER_API_URL = os.getenv("WEATHER_API_URL", "https://api.open-meteo.com/v1/forecast")
+
     # Maksimalna velicina zahteva (slike) - 5 MB
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
 
