@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import LatestLocations from '../components/LatestLocations'
+import PopularLocations from '../components/PopularLocations'
 import Scene from '../components/Scene'
+import TopAuthors from '../components/TopAuthors'
 import { useAuth } from '../context/AuthContext'
 
 const STEPS = [
@@ -40,7 +42,13 @@ export default function Home() {
         </svg>
       </div>
 
-      {user && <LatestLocations />}
+      {user && (
+        <>
+          <PopularLocations />
+          <LatestLocations />
+          <TopAuthors />
+        </>
+      )}
 
       {!user && !loading && (
         <section className="wrap home-section">

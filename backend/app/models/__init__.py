@@ -7,3 +7,5 @@ from .rating import Rating  # noqa: F401
 from .author_request import AuthorRequest, AuthorRequestStatus  # noqa: F401
 
 from .comment import Comment  # noqa: F401
+from .catch import Catch  # noqa: F401
+from .follow import Follow  # noqa: F401

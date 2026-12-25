@@ -47,6 +47,11 @@ def notify_admins(data):
             connection.put(message)
 
 
+def notify_followers(catch):
+    """Obaveštava korisnike koji prate lokaciju da je na njoj zabeležen nov ulov.
+    Zove se posle upisa ulova u bazu."""
+
+
 @sock.route("/ws/admin", bp=bp)
 def admin_socket(ws):
     origin = request.headers.get("Origin")

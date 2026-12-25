@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import Catches from '../components/Catches'
 import Comments from '../components/Comments'
 import ConfirmDialog from '../components/ConfirmDialog'
 import FavoriteButton from '../components/FavoriteButton'
+import FollowButton from '../components/FollowButton'
+import ForecastPanel from '../components/ForecastPanel'
 import Icon from '../components/Icon'
 import Page from '../components/Page'
 import PhotoZoom from '../components/PhotoZoom'
@@ -103,6 +106,7 @@ export default function LocationDetail() {
         <div className="location-side">
           <RatingStars location={location} />
           <FavoriteButton location={location} />
+          <FollowButton location={location} />
           <div className="location-author">
             <span className="initials" aria-hidden="true">{author.first_name[0]}{author.last_name[0]}</span>
             <span><small>Autor</small>{author.first_name} {author.last_name}</span>
@@ -151,11 +155,13 @@ export default function LocationDetail() {
         </ul>
       </section>
 
+      <ForecastPanel key={`forecast-${location.id}`} locationId={location.id} />
+      <Catches key={`catches-${location.id}`} location={location} />
       <Comments key={location.id} locationId={location.id} />
 
       <ConfirmDialog ref={dialog} title="Obrisati lokaciju?" confirmText="Obriši lokaciju"
         busy={deleting} onConfirm={deleteLocation}>
-        Trajno ćete obrisati lokaciju <strong>{location.name}</strong>, sa svim ocenama i komentarima.
+        Trajno ćete obrisati lokaciju <strong>{location.name}</strong>, sa svim ulovima, ocenama i komentarima.
       </ConfirmDialog>
     </Page>
   )

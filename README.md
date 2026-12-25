@@ -182,7 +182,7 @@ Postojeći korisnici i lokacije ostaju u bazi. Za samo kreiranje tabela dovoljna
 
 ### Nazivi tabela
 
-Množina, engleski, snake_case: `users`, `locations`, `ratings`, `favorites`, `comments`, `author_requests`.
+Množina, engleski, snake_case: `users`, `locations`, `ratings`, `favorites`, `comments`, `author_requests`, `catches`, `follows`.
 Strani ključevi: `user_id`, `location_id`. Svaki novi model dodati u `backend/app/models/__init__.py`.
 
 ### Slike
@@ -194,10 +194,16 @@ Slika lokacije je obavezna. `POST /api/locations` i `PUT /api/locations/<id>` pr
 sa poljima `data` (JSON sa podacima lokacije) i `image`, pa se podaci i slika čuvaju zajedno ili nikako.
 Pri izmeni polje `image` može da se izostavi (tada ostaje postojeća slika), a prihvata se i običan JSON.
 
+### Keš
+
+Zajedničke funkcije za keš u Redis-u su u `backend/app/utils/cache.py`: `cache_get`, `cache_set` (uvek sa TTL-om) i
+`invalidate_rankings`, koja briše rang-liste i zove se posle `db.session.commit()`. U keš idu samo podaci koji su
+isti za sve korisnike.
+
 ### Brisanje korisnika
 
-Kad admin obriše korisnika, brišu se i svi njegovi podaci: lokacije (sa njihovim ocenama, omiljenima i
-komentarima), njegove ocene, omiljene, komentari i zahtevi za autora (`ondelete="CASCADE"`).
+Kad admin obriše korisnika, brišu se i svi njegovi podaci: lokacije (sa njihovim ulovima, ocenama, omiljenima,
+praćenjima i komentarima), njegovi ulovi, ocene, omiljene, praćenja, komentari i zahtevi za autora (`ondelete="CASCADE"`).
 Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 
 ### API rute

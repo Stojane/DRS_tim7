@@ -16,9 +16,12 @@ export default function Navbar() {
       <Link className="brand" to="/"><img src="/favicon.svg" alt="" />Ribolovne lokacije</Link>
       <NavLink to="/locations" end>Lokacije</NavLink>
       {user && <NavLink to="/favorites">Omiljene</NavLink>}
+      {user && <NavLink to="/following">Praćene</NavLink>}
+      {user && user.role !== ROLES.ADMIN && <NavLink to="/catches">Moji ulovi</NavLink>}
       {user?.role === ROLES.AUTHOR && <NavLink to="/locations/new">Nova lokacija</NavLink>}
       {user?.role === ROLES.ADMIN && <NavLink to="/admin/users">Korisnici</NavLink>}
       {user?.role === ROLES.ADMIN && <NavLink to="/admin/author-requests">Zahtevi</NavLink>}
+      {user?.role === ROLES.ADMIN && <NavLink to="/admin/report">Izveštaj</NavLink>}
       <span className="spacer" />
       {user ? (
         <>

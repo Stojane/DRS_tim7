@@ -19,6 +19,10 @@ greenlet = "==3.2.4"
 # click na Windows-u trazi colorama (lock je pravljen na Linux-u pa je ne bi uvukao sam)
 colorama = "*"
 pillow = "*"
+# Poslednje verzije koje rade sa Python-om 3.9 (novije traze 3.10)
+requests = "==2.32.5"
+reportlab = "==5.1.0"
+gunicorn = "==23.0.0"
 
 [dev-packages]
 
