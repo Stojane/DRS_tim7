@@ -5,10 +5,14 @@
     HALF_OPEN  propušta se jedan probni poziv. Uspeh -> CLOSED, greška -> OPEN
 
 Ključevi u Redis-u, za name="weather":
-    weather:cb:state      trenutno stanje
-    weather:cb:failures   broj uzastopnih grešaka
-    weather:cb:wait       postoji 60 sekundi posle otvaranja (TTL)
-    weather:cb:probe      postoji dok traje probni poziv (TTL 10 sekundi)
+    weather:cb:state       trenutno stanje
+    weather:cb:generation  redni broj stanja, povećava se pri svakoj promeni
+    weather:cb:failures    broj uzastopnih grešaka
+    weather:cb:wait        dok postoji, nema novih poziva (TTL): 60 sekundi posle
+                           otvaranja, odnosno dok traje probni poziv
+
+Svaki poziv dobija dozvolu: redni broj stanja u kom je krenuo. Ako se stanje u
+međuvremenu promeni, broj više nije isti i zakasneli rezultat se ne računa.
 """
 from flask import current_app
 
@@ -20,57 +24,97 @@ HALF_OPEN = "HALF_OPEN"
 
 MAX_FAILURES = 3
 OPEN_SECONDS = 60
-# Duže od timeout-a API-ja (3 + 5 s). Ako server stane usred probe, ključ sam istekne.
-PROBE_SECONDS = 10
+# Duže od najdužeg poziva API-ja (TOTAL_TIMEOUT u weather.py). Ako server stane
+# usred probnog poziva, ključ sam istekne i sledeći zahtev dobija novu probu.
+PROBE_SECONDS = 15
 
 
 class CircuitBreaker:
     def __init__(self, name):
         self.state_key = f"{name}:cb:state"
+        self.generation_key = f"{name}:cb:generation"
         self.failures_key = f"{name}:cb:failures"
         self.wait_key = f"{name}:cb:wait"
-        self.probe_key = f"{name}:cb:probe"
-
-    def get_state(self):
-        return get_redis().get(self.state_key) or CLOSED
 
     def allow_request(self):
-        """Da li API sme da se pozove. Zove se pre svakog poziva."""
-        redis = get_redis()
+        """Vraća dozvolu za poziv API-ja, ili None ako API ne sme da se pozove."""
 
-        if self.get_state() == CLOSED:
-            return True
+        def step(pipe):
+            state, generation = self._read(pipe)
 
-        if redis.exists(self.wait_key):
-            return False
+            if state == CLOSED:
+                return generation, None
 
-        # 60 sekundi je prošlo. NX upisuje ključ samo ako ne postoji, pa od više
-        # istovremenih zahteva samo jedan dobija dozvolu za probni poziv.
-        if not redis.set(self.probe_key, 1, nx=True, ex=PROBE_SECONDS):
-            return False
+            if pipe.exists(self.wait_key):
+                return None, None
 
-        self._change_state(HALF_OPEN)
-        return True
+            pipe.multi()
+            self._change_state(pipe, HALF_OPEN)
+            pipe.set(self.wait_key, 1, ex=PROBE_SECONDS)
+            return generation + 1, f"{state} -> {HALF_OPEN}"
 
-    def record_success(self):
-        self._change_state(CLOSED)
-        get_redis().delete(self.failures_key, self.wait_key, self.probe_key)
+        return self._transaction(step)
 
-    def record_failure(self):
-        state = self.get_state()
+    def record_success(self, permit):
+        def step(pipe):
+            state, generation = self._read(pipe)
 
-        if state == OPEN:
-            return  # zakasnela greška poziva koji je krenuo pre otvaranja
+            if generation != permit:
+                return None, None  # zakasneli rezultat
 
-        failures = get_redis().incr(self.failures_key)
+            pipe.multi()
+            pipe.delete(self.failures_key, self.wait_key)
+            if state == CLOSED:
+                return None, None
 
-        if state == HALF_OPEN or failures >= MAX_FAILURES:
-            get_redis().set(self.wait_key, 1, ex=OPEN_SECONDS)
-            self._change_state(OPEN)
+            self._change_state(pipe, CLOSED)
+            return None, f"{state} -> {CLOSED}"
 
-    def _change_state(self, new_state):
-        old_state = self.get_state()
-        get_redis().set(self.state_key, new_state)
+        self._transaction(step)
 
-        if new_state != old_state:
-            current_app.logger.warning("Circuit breaker: %s -> %s", old_state, new_state)
+    def record_failure(self, permit):
+        def step(pipe):
+            state, generation = self._read(pipe)
+            failures = int(pipe.get(self.failures_key) or 0) + 1
+
+            if generation != permit:
+                return None, None  # zakasneli rezultat
+
+            pipe.multi()
+            if state != HALF_OPEN and failures < MAX_FAILURES:
+                pipe.set(self.failures_key, failures)
+                return None, None
+
+            self._change_state(pipe, OPEN)
+            pipe.set(self.wait_key, 1, ex=OPEN_SECONDS)
+            pipe.delete(self.failures_key)
+            return None, f"{state} -> {OPEN}"
+
+        self._transaction(step)
+
+    def _transaction(self, step):
+        """Čitanje i upis kao jedna celina (Redis WATCH/MULTI/EXEC).
+
+        Ako drugi zahtev u međuvremenu promeni neki od ključeva, Redis odbija upis
+        i step se izvršava ponovo, sa novim vrednostima. step vraća rezultat i opis
+        promene stanja, koji se ispisuje tek kad je upis uspeo.
+        """
+        result, change = get_redis().transaction(
+            step,
+            self.state_key, self.generation_key, self.failures_key, self.wait_key,
+            value_from_callable=True,
+        )
+
+        if change:
+            current_app.logger.warning("Circuit breaker: %s", change)
+
+        return result
+
+    def _read(self, pipe):
+        state = pipe.get(self.state_key) or CLOSED
+        generation = int(pipe.get(self.generation_key) or 0)
+        return state, generation
+
+    def _change_state(self, pipe, new_state):
+        pipe.set(self.state_key, new_state)
+        pipe.incr(self.generation_key)

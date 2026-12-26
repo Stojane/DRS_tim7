@@ -22,7 +22,10 @@ LAST_TTL = 24 * 60 * 60
 @bp.get("/locations/<int:location_id>/forecast")
 @login_required
 def get_forecast(location_id):
-    location = db.session.get(Location, location_id)
+    # Samo koordinate, da se iz baze ne čita i fotografija lokacije.
+    location = db.session.query(
+        Location.latitude, Location.longitude
+    ).filter_by(id=location_id).first()
 
     if location is None:
         return jsonify(message="Lokacija nije pronađena."), 404

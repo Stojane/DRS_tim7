@@ -20,9 +20,17 @@ RANKINGS_TTL = 10 * 60
 
 
 def cache_get(key):
-    """Vraća sačuvane podatke ili None ako ih nema (ili su istekli)."""
+    """Vraća sačuvane podatke ili None ako ih nema, istekli su ili nisu ispravan JSON."""
     value = get_redis().get(key)
-    return None if value is None else json.loads(value)
+
+    if value is None:
+        return None
+
+    try:
+        return json.loads(value)
+    except ValueError:
+        get_redis().delete(key)
+        return None
 
 
 def cache_set(key, data, ttl):

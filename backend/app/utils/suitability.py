@@ -30,15 +30,17 @@ UNSTABLE = "Pritisak se naglo menja, pa riba može slabije da grize."
 
 
 class SuitabilityError(Exception):
-    """Ocena nije izračunata: procesi nisu pokrenuti ili nisu završili na vreme."""
+    """Ocena nije izračunata: neispravni podaci ili procesi nisu završili na vreme."""
 
 
 def rate_days(days):
     """Vraća iste dane, dopunjene ocenom, kategorijom i preporukom."""
     try:
-        with multiprocessing.Pool(WORKERS) as pool:
+        # spawn pravi nov, čist proces. Na Windows-u je to jedini način, a na Linux-u
+        # je bezbedniji od podrazumevanog fork jer server radi sa više niti.
+        with multiprocessing.get_context("spawn").Pool(WORKERS) as pool:
             return pool.map_async(rate_day, days, chunksize=1).get(timeout=TIMEOUT)
-    except (multiprocessing.TimeoutError, OSError) as error:
+    except (multiprocessing.TimeoutError, OSError, KeyError, TypeError, ValueError) as error:
         raise SuitabilityError(f"Ocena nije izračunata: {error!r}") from error
 
 

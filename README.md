@@ -217,7 +217,7 @@ Redosled u `backend/app/routes/weather.py`:
 |---|---|---|
 | `cache:weather:fresh:<lat>:<lon>` | TTL 30 min | prognoza se ne menja često, a trenutni uslovi ostaju dovoljno tačni |
 | `cache:weather:last:<lat>:<lon>` | TTL 24 h | rezerva dok API ne radi; starija prognoza više nije korisna |
-| Timeout | 3 s povezivanje, 5 s odgovor | korisnik ne čeka dugo kad je API spor |
+| Timeout | 3 s povezivanje, 5 s bez novih podataka, 8 s ukupno | korisnik ne čeka dugo kad je API spor |
 
 Ključ sadrži koordinate, pa se posle izmene položaja lokacije stara prognoza više ne koristi.
 
@@ -229,9 +229,15 @@ Ključ sadrži koordinate, pa se posle izmene položaja lokacije stara prognoza 
 | `OPEN` | API se ne poziva, odmah se vraća rezerva | posle 60 s, pri sledećem zahtevu, u `HALF_OPEN` |
 | `HALF_OPEN` | propušta se jedan probni poziv | uspeh u `CLOSED`, greška u `OPEN` |
 
-Greška je istek vremena, prekid veze, odgovor 5xx ili neispravan odgovor. Odgovor 4xx se ne broji, jer znači da API radi.
-Tri greške razlikuju kvar od pojedinačnog prekida, a 60 sekundi daje API-ju vremena da se oporavi. Probni poziv
-dobija samo zahtev koji prvi upiše `weather:cb:probe` (`SET NX EX 10`).
+Greška je istek vremena, prekid veze, odgovor 5xx, 429 (previše zahteva) ili neispravan odgovor. Ostali odgovori 4xx se
+ne broje, jer znače da API radi. Tri greške razlikuju kvar od pojedinačnog prekida, a 60 sekundi daje API-ju vremena da
+se oporavi. Odgovor je ispravan samo ako su sve vrednosti brojevi i ako postoje podaci za svih pet dana; sat bez podatka se
+preskače.
+
+Svaki poziv dobija dozvolu, redni broj stanja u kom je krenuo (`weather:cb:generation`). Broj se povećava pri svakoj promeni
+stanja, pa rezultat koji stigne posle promene ne utiče na novo stanje. Čitanje i upis su jedna Redis transakcija
+(`WATCH/MULTI/EXEC`), da dva istovremena zahteva ne bi dobila probni poziv. Ključ `weather:cb:wait` zabranjuje nove pozive:
+60 s posle otvaranja, a tokom probnog poziva 15 s, što je duže od najdužeg poziva (8 s).
 
 **Ocena povoljnosti** (`backend/app/utils/suitability.py`) računa se za svaki dan, od 0 do 100:
 
