@@ -2,9 +2,9 @@
 
 Dokumentacija: https://open-meteo.com/en/docs
 """
+import json
 import math
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeoutError
+import multiprocessing
 from datetime import date, datetime, timezone
 
 import requests
@@ -18,8 +18,8 @@ MIN_HOURS = 12
 
 # Najviše 3 sekunde za povezivanje i 5 sekundi bez ijednog novog podatka.
 TIMEOUT = (3, 5)
-# Najviše 8 sekundi za ceo poziv, i kad odgovor stiže deo po deo.
-TOTAL_TIMEOUT = 8
+# Najviše 10 sekundi za ceo poziv, i kad odgovor stiže deo po deo.
+TOTAL_TIMEOUT = 10
 
 # Naziv kod Open-Meteo -> naziv u našem API-ju.
 FIELDS = {
@@ -42,9 +42,6 @@ class WeatherError(Exception):
 
 
 breaker = CircuitBreaker("weather")
-
-# Poziv ide u posebnoj niti, da bismo čekanje mogli da prekinemo posle TOTAL_TIMEOUT.
-executor = ThreadPoolExecutor(max_workers=4)
 
 
 def get_weather(latitude, longitude):
@@ -81,36 +78,48 @@ def fetch_weather(latitude, longitude):
     current_app.logger.info("Open-Meteo poziv: %s, %s", latitude, longitude)
 
     try:
-        response = download(current_app.config["WEATHER_API_URL"], params)
-        response.raise_for_status()  # odgovor 4xx ili 5xx postaje izuzetak
-        data = response.json()
+        status, content = download(current_app.config["WEATHER_API_URL"], params)
+    except multiprocessing.TimeoutError as error:
+        raise WeatherError(f"API nije odgovorio za {TOTAL_TIMEOUT} s.") from error
+    except OSError as error:
+        raise WeatherError(f"Proces za poziv API-ja nije pokrenut: {error}") from error
+
+    if status is None:
+        raise WeatherError(f"API nije dostupan: {content}")
+
+    if status >= 400:
+        # 429 znači previše zahteva: i tada treba napraviti pauzu.
+        raise WeatherError(f"API je vratio {status}.", api_failed=status >= 500 or status == 429)
+
+    try:
+        data = json.loads(content)
 
         return {
             "updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "current": {name: number(data["current"][field]) for field, name in FIELDS.items()},
             "days": summarize_days(data["hourly"]),
         }
-    except requests.HTTPError as error:
-        status = error.response.status_code
-        # 429 znači previše zahteva: i tada treba napraviti pauzu.
-        raise WeatherError(f"API je vratio {status}.", api_failed=status >= 500 or status == 429) from error
-    except requests.RequestException as error:
-        raise WeatherError(f"API nije dostupan: {error}") from error
-    except FutureTimeoutError as error:
-        raise WeatherError(f"API nije odgovorio za {TOTAL_TIMEOUT} s.") from error
     except (KeyError, TypeError, ValueError, IndexError, OverflowError) as error:
         raise WeatherError(f"Neispravan odgovor API-ja: {error!r}") from error
 
 
 def download(url, params):
-    """requests ograničava samo pojedinačna čekanja, pa se ukupno vreme meri ovde."""
-    future = executor.submit(requests.get, url, params=params, timeout=TIMEOUT)
+    """Poziva API u zasebnom procesu, najviše TOTAL_TIMEOUT sekundi.
 
+    requests ograničava samo pojedinačna čekanja, a ne ceo poziv. Nit ne može da se
+    prekine spolja, a proces može: izlaz iz with bloka ga gasi i zatvara vezu.
+    """
+    with multiprocessing.get_context("spawn").Pool(1) as pool:
+        return pool.apply_async(send_request, (url, params)).get(timeout=TOTAL_TIMEOUT)
+
+
+def send_request(url, params):
+    """Izvršava se u zasebnom procesu. Vraća (status, sadržaj) ili (None, opis greške)."""
     try:
-        return future.result(timeout=TOTAL_TIMEOUT)
-    except FutureTimeoutError:
-        future.cancel()  # ako poziv još nije ni počeo, neće se izvršiti
-        raise
+        response = requests.get(url, params=params, timeout=TIMEOUT)
+        return response.status_code, response.content
+    except requests.RequestException as error:
+        return None, str(error)
 
 
 def number(value):

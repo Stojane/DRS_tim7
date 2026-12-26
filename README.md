@@ -217,7 +217,7 @@ Redosled u `backend/app/routes/weather.py`:
 |---|---|---|
 | `cache:weather:fresh:<lat>:<lon>` | TTL 30 min | prognoza se ne menja često, a trenutni uslovi ostaju dovoljno tačni |
 | `cache:weather:last:<lat>:<lon>` | TTL 24 h | rezerva dok API ne radi; starija prognoza više nije korisna |
-| Timeout | 3 s povezivanje, 5 s bez novih podataka, 8 s ukupno | korisnik ne čeka dugo kad je API spor |
+| Timeout | 3 s povezivanje, 5 s bez novih podataka, 10 s ukupno | korisnik ne čeka dugo kad je API spor |
 
 Ključ sadrži koordinate, pa se posle izmene položaja lokacije stara prognoza više ne koristi.
 
@@ -237,7 +237,10 @@ preskače.
 Svaki poziv dobija dozvolu, redni broj stanja u kom je krenuo (`weather:cb:generation`). Broj se povećava pri svakoj promeni
 stanja, pa rezultat koji stigne posle promene ne utiče na novo stanje. Čitanje i upis su jedna Redis transakcija
 (`WATCH/MULTI/EXEC`), da dva istovremena zahteva ne bi dobila probni poziv. Ključ `weather:cb:wait` zabranjuje nove pozive:
-60 s posle otvaranja, a tokom probnog poziva 15 s, što je duže od najdužeg poziva (8 s).
+60 s posle otvaranja, a tokom probnog poziva 15 s, što je duže od najdužeg poziva (10 s).
+
+Biblioteka `requests` ograničava pojedinačna čekanja, ali ne i ceo poziv, pa spor odgovor može da traje neograničeno. Zato
+se poziv izvršava u zasebnom procesu, koji se gasi po isteku 10 s. Time se prekida i sama veza sa API-jem.
 
 **Ocena povoljnosti** (`backend/app/utils/suitability.py`) računa se za svaki dan, od 0 do 100:
 
