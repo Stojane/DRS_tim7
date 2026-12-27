@@ -1,0 +1,8 @@
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1.25rem;
+  margin: 0;
+}
+.admin-stats dt { color: var(--muted); }
+.admin-stats dd { margin: 0.3rem 0 0; font: 700 2.2rem Outfit, 'Segoe UI', sans-serif; }
