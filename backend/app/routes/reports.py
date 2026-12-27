@@ -1,6 +1,7 @@
 """Statistika i preuzimanje PDF izveštaja za administratora."""
-from datetime import datetime, timezone
+from datetime import datetime
 from io import BytesIO
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, current_app, jsonify, send_file
 
@@ -11,6 +12,9 @@ from ..utils.authors import get_top_authors
 from ..utils.report import ReportError, generate_report
 
 bp = Blueprint("reports", __name__, url_prefix="/api/admin")
+
+# Naše vreme, bez obzira na to kako je podešen računar ili kontejner na kom server radi.
+LOCAL_TIME = ZoneInfo("Europe/Belgrade")
 
 
 def platform_stats():
@@ -43,13 +47,13 @@ def report():
         .order_by(db.func.count().desc(), Catch.species)
         .limit(1)
     )
-    now = datetime.now(timezone.utc)
+    now = datetime.now(LOCAL_TIME)
     data = {
         **totals,
         "total_users": totals["authors"] + totals["fishermen"],
         "top_authors": get_top_authors(5),
         "most_caught_species": most_caught,
-        "generated_at": now.strftime("%d.%m.%Y. %H:%M UTC"),
+        "generated_at": now.strftime("%d.%m.%Y. %H:%M"),
     }
     # Podaci su pročitani. Oslobodi vezu sa bazom dok poseban proces pravi PDF.
     db.session.remove()

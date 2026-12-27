@@ -289,7 +289,7 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 
 Na stranici `/admin/report` administrator vidi ukupan broj autora, ribolovaca, lokacija i
 zabeleženih ulova. U PDF-u ukupno korisnika znači zbir autora i ribolovaca. PDF sadrži i pet
-najbolje ocenjenih autora, datum izrade (UTC) i najčešće ulovljenu vrstu. Ako je više vrsta
+najbolje ocenjenih autora, datum izrade (vreme u Srbiji) i najčešće ulovljenu vrstu. Ako je više vrsta
 zastupljeno podjednako, prikazuje se prva po nazivu. Bez ulova ili ocena izveštaj prikazuje
 odgovarajuću poruku.
 

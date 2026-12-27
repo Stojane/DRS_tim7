@@ -23,6 +23,8 @@ requests = "==2.32.5"
 # ReportLab 5.1.0 se instalira na 3.9, ali pri uvozu trazi Python 3.10.
 reportlab = "==5.0.1"
 gunicorn = "==23.0.0"
+# Windows nema ugradjenu bazu vremenskih zona, a zoneinfo je trazi (vreme u PDF izvestaju)
+tzdata = "*"
 
 [dev-packages]
 
