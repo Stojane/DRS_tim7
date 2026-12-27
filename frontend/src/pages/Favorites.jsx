@@ -50,6 +50,9 @@ export default function Favorites() {
                 <li><Icon name="water" />{location.water_type}</li>
                 <li><Icon name="level" />{DIFFICULTY_LABELS[location.difficulty]}</li>
               </ul>
+              <Link to={`/authors/${location.author.id}`}>
+                {location.author.first_name} {location.author.last_name}
+              </Link>
               <FavoriteButton location={{ ...location, is_favorite: true }} onRemove={remove} />
             </div>
           </article>

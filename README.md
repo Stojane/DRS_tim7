@@ -73,6 +73,7 @@ Svi imaju lozinku `Test1234!` (definisano u `backend/app/seed.py`).
 | ribolovac@drs.test | FISHERMAN | običan korisnik, šalje zahtev za autora |
 | autor1@drs.test | AUTHOR | objavljuje lokacije |
 | autor2@drs.test | AUTHOR | provera da autor ne može da menja tuđu lokaciju |
+| autor3@drs.test do autor6@drs.test | AUTHOR | četiri dodatna autora sa ocenjenim lokacijama za rang-listu |
 
 Za testiranje sa pravom adresom upiši je u `DEMO_EMAIL` u `backend/.env` i pokreni `flask seed`: dodaje se ribolovac sa tom adresom.
 Za stvarno slanje poruka potrebno je podesiti SMTP kroz `MAIL_*` promenljive u `backend/.env`.
@@ -200,6 +201,25 @@ Zajedničke funkcije za keš u Redis-u su u `backend/app/utils/cache.py`: `cache
 `invalidate_rankings`, koja briše rang-liste i zove se posle `db.session.commit()`. U keš idu samo podaci koji su
 isti za sve korisnike.
 
+### Profil autora i rang-lista
+
+Do profila vodi ime autora na kartici lokacije, u detaljima lokacije i na listi „Top autori“.
+Profil je javan i prikazuje ime, prezime, sliku, datum pridruživanja, broj lokacija, prosečnu
+ocenu, rekord i kartice objavljenih lokacija. Zapisi o adresi, imejlu i datumu rođenja su privatni.
+
+Ocena autora je srednja vrednost prosečnih ocena njegovih ocenjenih lokacija. Svaka ocenjena
+lokacija ima jednaku težinu. Lokacije bez ocena se izostavljaju. Ako autor nema nijednu ocenjenu
+lokaciju, ocena na profilu je `null` i autor nema plasman. Kod iste ocene prednost ima autor sa
+više ocenjenih lokacija, zatim sa manjim ID-jem. Zaokruživanje na dve decimale je za prikaz.
+Rekord je najteža riba ulovljena na nekoj od autorovih lokacija, bez obzira na to ko ju je
+upecao. Kod iste težine prednost ima duža riba, zatim ulov sa manjim ID-jem.
+
+Pet najbolje ocenjenih autora čuva se u Redis-u pod ključem `cache:top_authors` do 10 minuta.
+TTL ograničava trajanje rezultata ako izostane invalidacija. Upis rang-liste prati verziju
+`cache:rankings_version` da upit započet pre invalidacije ne bi ponovo upisao staru listu.
+Posle uspešnog upisa ocene, promene omiljenih, promene imena ili slike i brisanja korisnika
+brišu se oba ključa rang-listi. Kada je Redis keš nedostupan, javna rang-lista se čita iz baze.
+
 ### Prognoza za ribolov
 
 `GET /api/locations/<id>/forecast` vraća trenutne uslove (`current`), pet dana sa ocenom (`days`), vreme preuzimanja
@@ -297,6 +317,9 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | PUT / DELETE | `/api/locations/<id>` | vlasnik |
 | GET / PUT | `/api/locations/<id>/image` | GET svi, PUT vlasnik |
 | GET | `/api/locations/<id>/forecast` | prijavljen |
+| GET | `/api/authors/<id>` | svi |
+| GET | `/api/authors/<id>/image` | svi |
+| GET | `/api/authors/top` | svi |
 
 ## Autentifikacija: izabrane vrednosti i obrazloženje
 

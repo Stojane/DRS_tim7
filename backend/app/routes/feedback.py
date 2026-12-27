@@ -3,8 +3,9 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy.dialects.mysql import insert
 
 from ..extensions import db
-from ..models import Favorite, Location, Rating
+from ..models import Favorite, Location, Rating, User
 from ..utils.auth import get_current_user, login_required
+from ..utils.cache import invalidate_rankings
 
 bp = Blueprint("feedback", __name__, url_prefix="/api")
 
@@ -62,6 +63,7 @@ def rate_location(location_id):
     statement = insert(Rating).values(user_id=user_id, location_id=location_id, value=value)
     db.session.execute(statement.on_duplicate_key_update(value=value))
     db.session.commit()
+    invalidate_rankings()
     return jsonify(rating_summary(location_id, user_id))
 
 
@@ -78,6 +80,7 @@ def change_favorite(location_id):
     else:
         Favorite.query.filter_by(user_id=user_id, location_id=location_id).delete()
     db.session.commit()
+    invalidate_rankings()
     return jsonify(favorite_summary(location_id, user_id))
 
 
@@ -86,10 +89,21 @@ def change_favorite(location_id):
 def my_favorites():
     # Karticama treba samo informacija da slika postoji, bez čitanja BLOB-a.
     query = (
-        db.select(Location.id, Location.name, Location.water_type, Location.difficulty,
-                  Location.image.is_not(None).label("has_image"))
+        db.select(
+            Location.id, Location.name, Location.water_type, Location.difficulty,
+            Location.image.is_not(None).label("has_image"),
+            User.id.label("author_id"), User.first_name, User.last_name,
+        )
         .join(Favorite, Favorite.location_id == Location.id)
+        .join(User, User.id == Location.user_id)
         .where(Favorite.user_id == get_current_user().id)
         .order_by(Location.name, Location.id)
     )
-    return jsonify([dict(row) for row in db.session.execute(query).mappings()])
+    return jsonify([
+        {
+            "id": row.id, "name": row.name, "water_type": row.water_type,
+            "difficulty": row.difficulty, "has_image": row.has_image,
+            "author": {"id": row.author_id, "first_name": row.first_name, "last_name": row.last_name},
+        }
+        for row in db.session.execute(query)
+    ])

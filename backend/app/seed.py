@@ -12,6 +12,7 @@ import click
 
 from .extensions import db
 from .models import Comment, Difficulty, Favorite, Gender, Location, Rating, Role, User
+from .utils.cache import invalidate_rankings
 
 TEST_PASSWORD = "Test1234!"
 
@@ -20,6 +21,10 @@ TEST_USERS = [
     ("ribolovac@drs.test", "Pera", "Perić", Gender.MALE, Role.FISHERMAN),
     ("autor1@drs.test", "Marko", "Marković", Gender.MALE, Role.AUTHOR),
     ("autor2@drs.test", "Jovana", "Jovanović", Gender.FEMALE, Role.AUTHOR),
+    ("autor3@drs.test", "Milica", "Đorđević", Gender.FEMALE, Role.AUTHOR),
+    ("autor4@drs.test", "Miloš", "Šušić", Gender.MALE, Role.AUTHOR),
+    ("autor5@drs.test", "Čedomir", "Živković", Gender.MALE, Role.AUTHOR),
+    ("autor6@drs.test", "Jelena", "Ćirić", Gender.FEMALE, Role.AUTHOR),
 ]
 
 # Izvori i licence fotografija: seed_images/IZVORI.md
@@ -37,6 +42,18 @@ TEST_LOCATIONS = [
 
     ("autor2@drs.test", "Uvac", 43.420, 19.930,
      "Reka", ["Pastrmka", "Klen"], Difficulty.INTERMEDIATE, "uvac.jpg"),
+
+    ("autor3@drs.test", "Palićko jezero", 46.096, 19.753,
+     "Jezero", ["Šaran", "Karaš"], Difficulty.BEGINNER, "palicko_jezero.jpg"),
+
+    ("autor4@drs.test", "Zlatarsko jezero", 43.507, 19.824,
+     "Jezero", ["Smuđ", "Klen"], Difficulty.INTERMEDIATE, "zlatarsko_jezero.jpg"),
+
+    ("autor5@drs.test", "Jezero Perućac", 43.953, 19.402,
+     "Jezero", ["Som", "Šaran"], Difficulty.ADVANCED, "jezero_perucac.jpg"),
+
+    ("autor6@drs.test", "Savsko jezero na Adi Ciganliji", 44.781, 20.403,
+     "Jezero", ["Šaran", "Deverika"], Difficulty.BEGINNER, "ada_ciganlija.jpg"),
 ]
 
 
@@ -142,6 +159,14 @@ def register_commands(app):
             ("ribolovac@drs.test", "autor1@drs.test", "Dunav kod Sremskih Karlovaca", 4),
             ("autor2@drs.test", "autor1@drs.test", "Dunav kod Sremskih Karlovaca", 5),
             ("ribolovac@drs.test", "autor2@drs.test", "Dunav kod Smedereva", 3),
+            ("ribolovac@drs.test", "autor3@drs.test", "Palićko jezero", 5),
+            ("autor1@drs.test", "autor3@drs.test", "Palićko jezero", 5),
+            ("ribolovac@drs.test", "autor4@drs.test", "Zlatarsko jezero", 4),
+            ("autor2@drs.test", "autor4@drs.test", "Zlatarsko jezero", 5),
+            ("autor2@drs.test", "autor5@drs.test", "Jezero Perućac", 4),
+            ("autor3@drs.test", "autor5@drs.test", "Jezero Perućac", 4),
+            ("autor4@drs.test", "autor6@drs.test", "Savsko jezero na Adi Ciganliji", 4),
+            ("autor5@drs.test", "autor6@drs.test", "Savsko jezero na Adi Ciganliji", 3),
         ]:
             user = User.query.filter_by(email=email).first()
             location = Location.query.join(Location.author).filter(
@@ -155,6 +180,7 @@ def register_commands(app):
             if not db.session.get(Favorite, key):
                 db.session.add(Favorite(user_id=user.id, location_id=location.id))
         db.session.commit()
+        invalidate_rankings()
 
         # Primeri komentara.
         location = Location.query.join(Location.author).filter(

@@ -46,9 +46,10 @@ export default function Home() {
         <>
           <PopularLocations />
           <LatestLocations />
-          <TopAuthors />
         </>
       )}
+
+      <TopAuthors />
 
       {!user && !loading && (
         <section className="wrap home-section">

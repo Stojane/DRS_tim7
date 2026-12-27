@@ -109,7 +109,10 @@ export default function LocationDetail() {
           <FollowButton location={location} />
           <div className="location-author">
             <span className="initials" aria-hidden="true">{author.first_name[0]}{author.last_name[0]}</span>
-            <span><small>Autor</small>{author.first_name} {author.last_name}</span>
+            <span>
+              <small>Autor</small>
+              <Link to={`/authors/${author.id}`}>{author.first_name} {author.last_name}</Link>
+            </span>
           </div>
           <div className="location-author">
             <span className="initials" aria-hidden="true"><Icon name="pin" /></span>

@@ -1,0 +1,30 @@
+.top-authors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.top-author {
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+  gap: 0.8rem;
+  padding: 1rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.top-author:hover strong { text-decoration: underline; }
+.top-author small { display: block; color: var(--muted); }
+.top-author .icon { width: 1rem; height: 1rem; vertical-align: -0.16rem; color: var(--coral-dark); }
+.author-avatar { object-fit: cover; }
+.author-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.5rem;
+}
+.author-overview p { margin: 0.35rem 0; }
+.author-identity { display: flex; align-items: center; gap: 1rem; }
+.author-identity .initials { width: 78px; height: 78px; font-size: 1.5rem; }
+.author-locations { margin-top: 2rem; }

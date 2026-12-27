@@ -37,7 +37,7 @@ export default function App() {
           <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
           <Route path="/following" element={<ProtectedRoute><Following /></ProtectedRoute>} />
           <Route path="/catches" element={<ProtectedRoute roles={[ROLES.FISHERMAN, ROLES.AUTHOR]}><MyCatches /></ProtectedRoute>} />
-          <Route path="/authors/:id" element={<ProtectedRoute><AuthorProfile /></ProtectedRoute>} />
+          <Route path="/authors/:id" element={<AuthorProfile />} />
 
           <Route path="/locations" element={<ProtectedRoute><Locations /></ProtectedRoute>} />
           <Route path="/locations/new" element={<ProtectedRoute roles={[ROLES.AUTHOR]}><LocationForm /></ProtectedRoute>} />
