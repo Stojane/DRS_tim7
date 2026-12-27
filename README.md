@@ -285,6 +285,24 @@ Kad admin obriše korisnika, brišu se i svi njegovi podaci: lokacije (sa njihov
 praćenjima i komentarima), njegovi ulovi, ocene, omiljene, praćenja, komentari i zahtevi za autora (`ondelete="CASCADE"`).
 Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 
+### Administratorska statistika i PDF izveštaj
+
+Na stranici `/admin/report` administrator vidi ukupan broj autora, ribolovaca, lokacija i
+zabeleženih ulova. U PDF-u ukupno korisnika znači zbir autora i ribolovaca. PDF sadrži i pet
+najbolje ocenjenih autora, datum izrade (UTC) i najčešće ulovljenu vrstu. Ako je više vrsta
+zastupljeno podjednako, prikazuje se prva po nazivu. Bez ulova ili ocena izveštaj prikazuje
+odgovarajuću poruku.
+
+Flask čita sve podatke iz MySQL-a pri svakom preuzimanju i oslobađa vezu sa bazom pre izrade.
+Proces pokrenut sa `multiprocessing.get_context("spawn").Process` dobija običan rečnik.
+ReportLab koristi `assets/DejaVuSans.ttf` za slova š, č, ć, ž i đ. Proces vraća PDF kroz
+`Queue`. Server čita sadržaj iz reda sa rokom od 30 sekundi, pa tek onda čeka kraj procesa.
+Rok je dovoljan za kratak izveštaj i ograničava čekanje kada nastane greška. PID procesa za PDF
+i PID servera vide se u ispisu servera.
+
+Preuzimanje koristi Axios sa `responseType: "blob"` i postojećim JWT interceptorom. Prijavljeni
+korisnici sa ulogom autora ili ribolovca dobijaju 403 na obe administratorske rute.
+
 ### API rute
 
 | Metoda | Ruta | Ko |
@@ -320,6 +338,8 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | GET | `/api/authors/<id>` | svi |
 | GET | `/api/authors/<id>/image` | svi |
 | GET | `/api/authors/top` | svi |
+| GET | `/api/admin/stats` | ADMIN |
+| GET | `/api/admin/report` | ADMIN |
 
 ## Autentifikacija: izabrane vrednosti i obrazloženje
 
