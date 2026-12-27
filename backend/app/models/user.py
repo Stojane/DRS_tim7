@@ -2,6 +2,8 @@ from datetime import datetime
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from sqlalchemy.orm import deferred
+
 from ..extensions import db
 
 # MEDIUMBLOB u MySQL-u (do 16 MB); slike cuvamo u bazi
@@ -42,7 +44,8 @@ class User(db.Model):
 
     role = db.Column(db.String(20), nullable=False, default=Role.FISHERMAN)
 
-    profile_image = db.Column(MEDIUM_BLOB, nullable=True)
+    # deferred: slika se čita iz baze tek kad zatreba, a ne pri svakom zahtevu
+    profile_image = deferred(db.Column(MEDIUM_BLOB, nullable=True))
     profile_image_mimetype = db.Column(db.String(50), nullable=True)
 
     # "datum kada se pridruzio platformi" (treba za profil autora)
@@ -67,7 +70,7 @@ class User(db.Model):
             "street": self.street,
             "street_number": self.street_number,
             "role": self.role,
-            "has_profile_image": self.profile_image is not None,
+            "has_profile_image": self.profile_image_mimetype is not None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 

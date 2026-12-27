@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from sqlalchemy.orm import deferred
+
 from ..extensions import db
 from .user import MEDIUM_BLOB
 
@@ -37,7 +39,8 @@ class Location(db.Model):
     equipment_bait = db.Column(db.Text, nullable=False)
     technique = db.Column(db.Text, nullable=False)
 
-    image = db.Column(MEDIUM_BLOB, nullable=True)
+    # deferred: slika se čita iz baze tek kad zatreba, pa je lista brza
+    image = deferred(db.Column(MEDIUM_BLOB, nullable=True))
     image_mimetype = db.Column(db.String(50), nullable=True)
 
     night_fishing = db.Column(db.Boolean, default=False, nullable=False)
@@ -65,7 +68,7 @@ class Location(db.Model):
             "recommended_anglers": self.recommended_anglers,
             "equipment_bait": self.equipment_bait,
             "technique": self.technique,
-            "has_image": self.image is not None,
+            "has_image": self.image_mimetype is not None,
             "night_fishing": self.night_fishing,
             "free": self.free,
             "child_friendly": self.child_friendly,
