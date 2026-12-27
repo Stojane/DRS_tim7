@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from ..extensions import db
 from ..models import Role, User
 from ..utils.auth import get_current_user, login_required, role_required
+from ..utils.cache import invalidate_rankings
 from ..utils.images import MAX_IMAGE_SIZE, image_type
 from ..utils.validation import validate_profile_fields
 
@@ -31,6 +32,7 @@ def update_profile():
         return jsonify(message="Podaci nisu ispravni.", errors=errors), 400
 
     user = get_current_user()
+    name_changed = user.first_name != values["first_name"] or user.last_name != values["last_name"]
     # Samo osam proverenih polja, bez uloge, lozinke i drugih vrednosti iz zahteva.
     for field, value in values.items():
         setattr(user, field, value)
@@ -43,6 +45,8 @@ def update_profile():
             raise
         return jsonify(message="Korisnik sa tim emailom već postoji.",
                        errors={"email": "Email je već zauzet."}), 409
+    if name_changed:
+        invalidate_rankings()
     return jsonify(user.to_dict())
 
 
@@ -65,6 +69,7 @@ def upload_image():
     user.profile_image = content
     user.profile_image_mimetype = mimetype
     db.session.commit()
+    invalidate_rankings()
     return jsonify(user.to_dict())
 
 
@@ -75,6 +80,7 @@ def delete_image():
     user.profile_image = None
     user.profile_image_mimetype = None
     db.session.commit()
+    invalidate_rankings()
     return jsonify(user.to_dict())
 
 
@@ -108,4 +114,5 @@ def delete_user(user_id):
         return jsonify(message="Korisnik nije pronađen."), 404
     db.session.delete(user)
     db.session.commit()
+    invalidate_rankings()
     return jsonify(message="Korisnik je obrisan.")

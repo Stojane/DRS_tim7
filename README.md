@@ -73,6 +73,7 @@ Svi imaju lozinku `Test1234!` (definisano u `backend/app/seed.py`).
 | ribolovac@drs.test | FISHERMAN | običan korisnik, šalje zahtev za autora |
 | autor1@drs.test | AUTHOR | objavljuje lokacije |
 | autor2@drs.test | AUTHOR | provera da autor ne može da menja tuđu lokaciju |
+| autor3@drs.test do autor6@drs.test | AUTHOR | četiri dodatna autora sa ocenjenim lokacijama za rang-listu |
 
 Za testiranje sa pravom adresom upiši je u `DEMO_EMAIL` u `backend/.env` i pokreni `flask seed`: dodaje se ribolovac sa tom adresom.
 Za stvarno slanje poruka potrebno je podesiti SMTP kroz `MAIL_*` promenljive u `backend/.env`.
@@ -200,6 +201,25 @@ Zajedničke funkcije za keš u Redis-u su u `backend/app/utils/cache.py`: `cache
 `invalidate_rankings`, koja briše rang-liste i zove se posle `db.session.commit()`. U keš idu samo podaci koji su
 isti za sve korisnike.
 
+### Profil autora i rang-lista
+
+Do profila vodi ime autora na kartici lokacije, u detaljima lokacije i na listi „Top autori“.
+Profil je javan i prikazuje ime, prezime, sliku, datum pridruživanja, broj lokacija, prosečnu
+ocenu, rekord i kartice objavljenih lokacija. Zapisi o adresi, imejlu i datumu rođenja su privatni.
+
+Ocena autora je srednja vrednost prosečnih ocena njegovih ocenjenih lokacija. Svaka ocenjena
+lokacija ima jednaku težinu. Lokacije bez ocena se izostavljaju. Ako autor nema nijednu ocenjenu
+lokaciju, ocena na profilu je `null` i autor nema plasman. Kod iste ocene prednost ima autor sa
+više ocenjenih lokacija, zatim sa manjim ID-jem. Zaokruživanje na dve decimale je za prikaz.
+Rekord je najteža riba ulovljena na nekoj od autorovih lokacija, bez obzira na to ko ju je
+upecao. Kod iste težine prednost ima duža riba, zatim ulov sa manjim ID-jem.
+
+Pet najbolje ocenjenih autora čuva se u Redis-u pod ključem `cache:top_authors` do 10 minuta.
+TTL ograničava trajanje rezultata ako izostane invalidacija. Upis rang-liste prati verziju
+`cache:rankings_version` da upit započet pre invalidacije ne bi ponovo upisao staru listu.
+Posle uspešnog upisa ocene, promene omiljenih, promene imena ili slike i brisanja korisnika
+brišu se oba ključa rang-listi. Kada je Redis keš nedostupan, javna rang-lista se čita iz baze.
+
 ### Prognoza za ribolov
 
 `GET /api/locations/<id>/forecast` vraća trenutne uslove (`current`), pet dana sa ocenom (`days`), vreme preuzimanja
@@ -265,6 +285,24 @@ Kad admin obriše korisnika, brišu se i svi njegovi podaci: lokacije (sa njihov
 praćenjima i komentarima), njegovi ulovi, ocene, omiljene, praćenja, komentari i zahtevi za autora (`ondelete="CASCADE"`).
 Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 
+### Administratorska statistika i PDF izveštaj
+
+Na stranici `/admin/report` administrator vidi ukupan broj autora, ribolovaca, lokacija i
+zabeleženih ulova. U PDF-u ukupno korisnika znači zbir autora i ribolovaca. PDF sadrži i pet
+najbolje ocenjenih autora, datum izrade (UTC) i najčešće ulovljenu vrstu. Ako je više vrsta
+zastupljeno podjednako, prikazuje se prva po nazivu. Bez ulova ili ocena izveštaj prikazuje
+odgovarajuću poruku.
+
+Flask čita sve podatke iz MySQL-a pri svakom preuzimanju i oslobađa vezu sa bazom pre izrade.
+Proces pokrenut sa `multiprocessing.get_context("spawn").Process` dobija običan rečnik.
+ReportLab koristi `assets/DejaVuSans.ttf` za slova š, č, ć, ž i đ. Proces vraća PDF kroz
+`Queue`. Server čita sadržaj iz reda sa rokom od 30 sekundi, pa tek onda čeka kraj procesa.
+Rok je dovoljan za kratak izveštaj i ograničava čekanje kada nastane greška. PID procesa za PDF
+i PID servera vide se u ispisu servera.
+
+Preuzimanje koristi Axios sa `responseType: "blob"` i postojećim JWT interceptorom. Prijavljeni
+korisnici sa ulogom autora ili ribolovca dobijaju 403 na obe administratorske rute.
+
 ### API rute
 
 | Metoda | Ruta | Ko |
@@ -297,6 +335,11 @@ Time baza ostaje konzistentna, bez zapisa koji upućuju na obrisanog korisnika.
 | PUT / DELETE | `/api/locations/<id>` | vlasnik |
 | GET / PUT | `/api/locations/<id>/image` | GET svi, PUT vlasnik |
 | GET | `/api/locations/<id>/forecast` | prijavljen |
+| GET | `/api/authors/<id>` | svi |
+| GET | `/api/authors/<id>/image` | svi |
+| GET | `/api/authors/top` | svi |
+| GET | `/api/admin/stats` | ADMIN |
+| GET | `/api/admin/report` | ADMIN |
 
 ## Autentifikacija: izabrane vrednosti i obrazloženje
 

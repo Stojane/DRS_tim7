@@ -2,10 +2,12 @@ import json
 from io import BytesIO
 
 from flask import Blueprint, jsonify, request, send_file
+from sqlalchemy.orm import joinedload
+
 from ..utils.images import MAX_IMAGE_SIZE, image_type
 
 from ..extensions import db
-from ..models import Location, Role
+from ..models import Location, Role, User
 from ..utils.auth import get_current_user, login_required, role_required
 from ..utils.validation import validate_location_fields
 from .feedback import all_ratings, favorite_summary, rating_summary
@@ -14,6 +16,10 @@ bp = Blueprint("locations", __name__, url_prefix="/api/locations")
 
 # Prostor za tekstualna polja i multipart zaglavlja pored same slike.
 MAX_REQUEST_SIZE = MAX_IMAGE_SIZE + 256 * 1024
+
+
+def author_summary(author):
+    return {"id": author.id, "first_name": author.first_name, "last_name": author.last_name}
 
 
 def read_image():
@@ -75,15 +81,21 @@ def read_location(image_required):
 @bp.get("")
 @login_required
 def list_locations():
-    locations = Location.query.order_by(
-        Location.created_at.desc()
-    ).all()
+    locations = (
+        Location.query
+        .options(joinedload(Location.author).load_only(User.id, User.first_name, User.last_name))
+        .order_by(Location.created_at.desc())
+        .all()
+    )
 
     ratings = all_ratings()
     no_rating = {"average_rating": None, "rating_count": 0}
 
     return jsonify([
-        {**location.to_dict(), **ratings.get(location.id, no_rating)}
+        {
+            **location.to_dict(), **ratings.get(location.id, no_rating),
+            "author": author_summary(location.author),
+        }
         for location in locations
     ])
 
@@ -100,11 +112,7 @@ def get_location(location_id):
     user_id = get_current_user().id
     result.update(rating_summary(location_id, user_id))
     result.update(favorite_summary(location_id, user_id))
-    result["author"] = {
-        "id": location.author.id,
-        "first_name": location.author.first_name,
-        "last_name": location.author.last_name,
-    }
+    result["author"] = author_summary(location.author)
 
     return jsonify(result)
 
