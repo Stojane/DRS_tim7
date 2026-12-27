@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "bdc3406a58e032f82d759a0006dd82021d354dfe433b72a87524b7f0b987ff2a"
+            "sha256": "942edc292f75f0d5669e69d10d5e213b84e8f7f1a8e4b5fff998dfe1066ac3af"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -821,12 +821,12 @@
         },
         "reportlab": {
             "hashes": [
-                "sha256:59fdbaec5efe437095ad1d7292ec9a271c8ca2d3ec75e889c6e61400929b90df",
-                "sha256:6878200464527e87672d19e9f7cfc6bb890e3a6931e74ac6a1a8d1754aa55671"
+                "sha256:1c36e6bb0e71780c72331eba60da7f602e8d4389a8723825af71342e49d791e8",
+                "sha256:ebd13154be1c8515e665de70bd2d303ae9ddc3ef47e44afd5116441ca0283a26"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.9' and python_version < '4'",
-            "version": "==5.1.0"
+            "version": "==5.0.1"
         },
         "requests": {
             "hashes": [
