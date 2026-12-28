@@ -19,7 +19,10 @@ MAX_REQUEST_SIZE = MAX_IMAGE_SIZE + 256 * 1024
 
 
 def author_summary(author):
-    return {"id": author.id, "first_name": author.first_name, "last_name": author.last_name}
+    return {
+        "id": author.id, "first_name": author.first_name, "last_name": author.last_name,
+        "has_profile_image": author.profile_image_mimetype is not None,
+    }
 
 
 def read_image():
@@ -83,7 +86,8 @@ def read_location(image_required):
 def list_locations():
     locations = (
         Location.query
-        .options(joinedload(Location.author).load_only(User.id, User.first_name, User.last_name))
+        .options(joinedload(Location.author).load_only(
+            User.id, User.first_name, User.last_name, User.profile_image_mimetype))
         .order_by(Location.created_at.desc())
         .all()
     )

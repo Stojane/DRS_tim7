@@ -93,6 +93,7 @@ def my_favorites():
             Location.id, Location.name, Location.water_type, Location.difficulty,
             Location.image.is_not(None).label("has_image"),
             User.id.label("author_id"), User.first_name, User.last_name,
+            User.profile_image_mimetype.is_not(None).label("has_profile_image"),
         )
         .join(Favorite, Favorite.location_id == Location.id)
         .join(User, User.id == Location.user_id)
@@ -103,7 +104,10 @@ def my_favorites():
         {
             "id": row.id, "name": row.name, "water_type": row.water_type,
             "difficulty": row.difficulty, "has_image": row.has_image,
-            "author": {"id": row.author_id, "first_name": row.first_name, "last_name": row.last_name},
+            "author": {
+                "id": row.author_id, "first_name": row.first_name, "last_name": row.last_name,
+                "has_profile_image": row.has_profile_image,
+            },
         }
         for row in db.session.execute(query)
     ])

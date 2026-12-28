@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import AuthorAvatar from '../components/AuthorAvatar'
 import Catches from '../components/Catches'
 import Comments from '../components/Comments'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -15,6 +16,7 @@ import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, formatDuration, locationImageUrl } from '../utils/locations'
 import { showToast } from '../utils/toast'
+import '../components/authors.css'
 import './locations.css'
 
 const BACK = { to: '/locations', text: 'Nazad na lokacije' }
@@ -73,7 +75,7 @@ export default function LocationDetail() {
     ['sun', 'Doba dana', location.time_of_day],
     ['clock', 'Trajanje izleta', formatDuration(location.trip_duration_minutes)],
     ['level', 'Težina', DIFFICULTY_LABELS[location.difficulty]],
-    ['people', 'Preporučeni broj ribolovaca', location.recommended_anglers],
+    ['people', 'Broj ribolovaca', location.recommended_anglers],
   ]
 
   const labels = [
@@ -108,7 +110,7 @@ export default function LocationDetail() {
           <FavoriteButton location={location} />
           <FollowButton location={location} />
           <div className="location-author">
-            <span className="initials" aria-hidden="true">{author.first_name[0]}{author.last_name[0]}</span>
+            <AuthorAvatar author={author} />
             <span>
               <small>Autor</small>
               <Link to={`/authors/${author.id}`}>{author.first_name} {author.last_name}</Link>

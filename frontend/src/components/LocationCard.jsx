@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, formatDuration, locationImageUrl } from '../utils/locations'
+import AuthorLink from './AuthorLink'
 import Icon from './Icon'
 
 export default function LocationCard({ location }) {
@@ -43,8 +44,8 @@ export default function LocationCard({ location }) {
         </div>
       </Link>
       {author && (
-        <div className="location-card-author">
-          <Link to={`/authors/${author.id}`}>{author.first_name} {author.last_name}</Link>
+        <div className="location-card-foot">
+          <AuthorLink author={author} />
         </div>
       )}
     </article>

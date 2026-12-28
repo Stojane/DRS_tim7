@@ -28,16 +28,17 @@ export default function TopAuthors() {
       {!authors && !error && <p role="status">Učitavanje autora…</p>}
       {authors?.length === 0 && <p>Još nema ocenjenih autora.</p>}
       {authors?.length > 0 && (
-        <ol className="top-authors" role="list">
-          {authors.map(author => (
+        <ol className="card top-authors" role="list">
+          {authors.map((author, index) => (
             <li key={author.id}>
-              <Link className="card top-author" to={`/authors/${author.id}`}>
+              <Link className="top-author" to={`/authors/${author.id}`}>
+                <span className="top-place">{index + 1}</span>
                 <AuthorAvatar author={author} />
                 <span>
                   <strong>{author.first_name} {author.last_name}</strong>
-                  <small><Icon name="star" filled /> {author.average_rating.toLocaleString('sr-Latn-RS')} / 5</small>
                   <small>Ocenjenih lokacija: {author.rated_locations}</small>
                 </span>
+                <span className="top-rating"><Icon name="star" filled />{author.average_rating.toLocaleString('sr-Latn-RS')}</span>
               </Link>
             </li>
           ))}

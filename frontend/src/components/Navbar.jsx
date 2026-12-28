@@ -25,7 +25,11 @@ export default function Navbar() {
       <span className="spacer" />
       {user ? (
         <>
-          <NavLink className="account" to="/profile">
+          <NavLink
+            className="account"
+            to="/profile"
+            aria-label={`Moj profil: ${user.first_name}, ${ROLE_LABELS[user.role]}`}
+          >
             <span className="initials" aria-hidden="true">{user.first_name[0]}{user.last_name[0]}</span>
             <span>{user.first_name}<small>{ROLE_LABELS[user.role]}</small></span>
           </NavLink>

@@ -35,7 +35,7 @@
 .location-level { background: var(--navy); }
 .location-own { background: #fff; color: var(--navy); }
 .location-level.ADVANCED { background: var(--coral-dark); }
-.location-body { display: grid; gap: 0.9rem; padding: 1.1rem 1.35rem 1.35rem; overflow-wrap: anywhere; }
+.location-body { display: grid; gap: 1rem; padding: 1.1rem 1.35rem 1rem; overflow-wrap: anywhere; }
 .location-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0; padding: 0; list-style: none; color: var(--muted); }
 .location-meta li { display: flex; align-items: center; gap: 0.4rem; }
 .location-meta .icon { color: var(--slate); }
@@ -105,4 +105,9 @@
 
 .location-card-main { display: block; color: inherit; text-decoration: none; }
 .location-card-main:focus-visible { outline-offset: -3px; }
-.location-card-author { margin-top: auto; padding: 0 1.35rem 1rem; }
+.location-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: auto 1.35rem 0; padding: 0.9rem 0; border-top: 1px solid var(--line); }
+/* Na užim karticama podaci stoje dva po dva, da poslednji ne ostane sam u redu. */
+.home-section .location-meta { display: grid; grid-template-columns: max-content auto; justify-content: start; gap: 0.4rem 1.5rem; }
+@media (max-width: 600px) {
+  .location-meta { display: grid; grid-template-columns: max-content auto; justify-content: start; gap: 0.4rem 1.5rem; }
+}

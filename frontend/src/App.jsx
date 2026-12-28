@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import CatchNotifications from './components/CatchNotifications'
+import Empty from './components/Empty'
 import Navbar from './components/Navbar'
 import Page from './components/Page'
 import ProtectedRoute from './components/ProtectedRoute'
@@ -48,7 +49,11 @@ export default function App() {
           <Route path="/admin/author-requests" element={<ProtectedRoute roles={[ROLES.ADMIN]}><AdminAuthorRequests /></ProtectedRoute>} />
           <Route path="/admin/report" element={<ProtectedRoute roles={[ROLES.ADMIN]}><AdminReport /></ProtectedRoute>} />
 
-          <Route path="*" element={<Page title="Stranica ne postoji" back={{ to: '/', text: 'Nazad na početnu' }} />} />
+          <Route path="*" element={(
+            <Page title="Stranica ne postoji" back={{ to: '/', text: 'Nazad na početnu' }}>
+              <Empty text="Ovde nema ničega. Proverite adresu ili se vratite na početnu." />
+            </Page>
+          )} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

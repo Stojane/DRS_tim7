@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api, { errorMessage } from '../api/client'
+import AuthorLink from '../components/AuthorLink'
 import CardSkeletons from '../components/CardSkeletons'
 import Empty from '../components/Empty'
 import FavoriteButton from '../components/FavoriteButton'
@@ -50,9 +51,9 @@ export default function Favorites() {
                 <li><Icon name="water" />{location.water_type}</li>
                 <li><Icon name="level" />{DIFFICULTY_LABELS[location.difficulty]}</li>
               </ul>
-              <Link to={`/authors/${location.author.id}`}>
-                {location.author.first_name} {location.author.last_name}
-              </Link>
+            </div>
+            <div className="location-card-foot">
+              <AuthorLink author={location.author} />
               <FavoriteButton location={{ ...location, is_favorite: true }} onRemove={remove} />
             </div>
           </article>

@@ -24,6 +24,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+p { text-wrap: pretty; }
 h1, h2, h3 { font-family: Outfit, 'Segoe UI', sans-serif; line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1.5rem; }
 a { color: var(--slate); text-underline-offset: 3px; }
@@ -121,7 +122,8 @@ form input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-c
 .file-input span { min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .error { color: var(--danger); font-size: 0.9rem; margin-top: 0.25rem; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 1.2rem; border: 1px solid transparent; border-radius: 8px; background: var(--slate); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 0.15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 1.2rem; border: 1px solid transparent; border-radius: 8px; background: var(--slate); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 0.15s, transform 0.12s ease-out; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:hover:not(:disabled) { background: #0a2547; }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn.accent { background: var(--coral-dark); }
@@ -146,28 +148,32 @@ form input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-c
 .alert-success { background: #e6f4ea; color: #1e6b34; border: 1px solid #b7dfc2; }
 .muted { color: var(--muted); font-size: 0.95rem; margin-top: 1rem; }
 
-@media (max-width: 900px) {
-  /* Logo i odjava su u prvom redu, linkovi u drugom. */
+@media (max-width: 1080px) {
+  /* Logo, nalog i odjava su u prvom redu, linkovi u drugom. */
   .navbar .brand { flex: 1 1 100%; margin: 0; }
-  .navbar:has(button) .brand { flex-basis: calc(100% - 130px); }
-  .navbar button { order: 1; }
-  .navbar > a:not(.brand) { order: 2; }
+  .navbar:has(button) .brand { flex: 1 1 calc(100% - 270px); }
+  .navbar > .account, .navbar button { order: 1; }
+  .navbar > a:not(.brand, .account) { order: 2; }
   .navbar .spacer { display: none; }
 }
 @media (max-width: 860px) {
+  .home-section .location-grid { grid-template-columns: minmax(0, 1fr); }
   .auth { grid-template: auto 1fr / minmax(0, 1fr); }
   .auth .form-card { margin: 0 auto; }
   .auth-picture { position: relative; height: 170px; }
 }
 @media (max-width: 600px) {
   h1 { font-size: 1.8rem; }
-  .page-header { padding-top: 1.25rem; }
+  .page-header { min-height: 190px; padding: 1rem 0 7rem; }
+  .shore { height: 190px; }
   .page-title h1 { max-width: none; }
   .page-actions .btn { flex: 1; }
   .card { padding: 1.25rem; }
   .row { flex-direction: column; gap: 0; }
   .navbar { gap: 0.2rem 1.1rem; }
-  .home-section .location-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Od naloga ostaje krug sa inicijalima; čitač ekrana naziv čita iz aria-label. */
+  .navbar:has(button) .brand { flex-basis: calc(100% - 180px); }
+  .navbar .account span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .steps { grid-template-columns: minmax(0, 1fr); margin-left: 9px; }
   .steps li { padding: 0 0 1.75rem 1.75rem; border-top: 0; border-left: 2px solid #9fb2cf; }
   .steps li:last-child { padding-bottom: 0; }
@@ -194,6 +200,8 @@ dialog { width: min(440px, 92vw); padding: 1.75rem; border: 0; border-radius: va
 dialog h2 { margin: 0 0 0.75rem; }
 dialog p { margin: 0 0 1.5rem; }
 dialog::backdrop { background: #1a1a2eb3; }
+dialog[open] { animation: dialog 0.18s ease-out; }
+@keyframes dialog { from { transform: scale(0.97); opacity: 0; } }
 .photo-button { display: block; width: fit-content; max-width: 100%; padding: 0; overflow: hidden; border: 0; background: none; cursor: zoom-in; }
 .photo-button img { display: block; }
 .photo-dialog { width: fit-content; max-width: 96vw; max-height: 96vh; padding: 0; overflow: hidden; background: var(--navy); cursor: zoom-out; }
