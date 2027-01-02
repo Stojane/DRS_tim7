@@ -38,7 +38,7 @@ export default function RatingStars({ location }) {
       {isOwner ? <small>Ne možete oceniti svoju lokaciju.</small> : (
         <div role="group" aria-label="Ocenite lokaciju" className="rating-stars">
           {[1, 2, 3, 4, 5].map(value => (
-            <button key={value} type="button" disabled={saving} onClick={() => rate(value)}
+            <button key={value} type="button" aria-disabled={saving} onClick={() => rate(value)}
               aria-label={`Ocena ${value} od 5`} aria-pressed={value === rating.my_rating}>
               {value <= rating.my_rating ? '★' : '☆'}
             </button>

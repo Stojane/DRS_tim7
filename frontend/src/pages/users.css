@@ -13,7 +13,6 @@
 .profile-photo { position: relative; display: grid; justify-items: center; gap: 0.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line); }
 .profile-photo .btn { margin-top: 0; }
 .profile-photo small { color: var(--muted); }
-.profile-photo [role="status"] { color: #1e6b34; font-size: 0.9rem; }
 .profile-photo .avatar {
   display: grid;
   place-items: center;
@@ -28,7 +27,6 @@
   object-fit: cover;
 }
 .profile-form fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
-.profile-form [aria-invalid="true"] { border-color: var(--danger); }
 .profile-form .user-actions { padding-top: 1.25rem; border-top: 1px solid var(--line); }
 
 .live { display: flex; align-items: center; gap: 0.55rem; margin: 0.5rem 0 0; color: #dbe2f0; text-shadow: 0 1px 8px #1a1a2e; }

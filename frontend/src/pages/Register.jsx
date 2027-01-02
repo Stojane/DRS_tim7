@@ -6,6 +6,7 @@ import { GENDERS } from '../constants'
 import PasswordInput from '../components/PasswordInput'
 import Scene from '../components/Scene'
 import { useAuth } from '../context/AuthContext'
+import { showErrors } from '../utils/formErrors'
 import { todayISO, validatePassword, validateProfileFields } from '../utils/validation'
 
 const EMPTY_FORM = {
@@ -50,10 +51,11 @@ export default function Register() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    const formElement = e.currentTarget
     setServerError('')
 
     const errs = validate()
-    setErrors(errs)
+    showErrors(formElement, () => setErrors(errs))
     if (Object.keys(errs).length > 0) return
 
     // password_confirm se ne salje serveru; uloga se ne salje nikad (server uvek dodeli FISHERMAN)
@@ -64,10 +66,20 @@ export default function Register() {
       navigate('/login', { state: { registered: true, email: payload.email.trim().toLowerCase() } })
     } catch (err) {
       // 400/409: server vraca i greske po poljima
-      setErrors(err.response?.data?.errors || {})
-      setServerError(errorMessage(err))
+      showErrors(formElement, () => {
+        setErrors(err.response?.data?.errors || {})
+        setServerError(errorMessage(err))
+      })
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  // Povezuje polje sa porukom o gresci, zbog crvenog okvira i citaca ekrana
+  function errorProps(name) {
+    return {
+      'aria-invalid': Boolean(errors[name]),
+      'aria-describedby': errors[name] ? name + '-error' : undefined,
     }
   }
 
@@ -76,8 +88,8 @@ export default function Register() {
     return (
       <div className="field">
         <label htmlFor={name}>{label}</label>
-        <input id={name} name={name} value={form[name]} onChange={handleChange} {...props} />
-        {errors[name] && <span className="error">{errors[name]}</span>}
+        <input id={name} name={name} value={form[name]} onChange={handleChange} {...errorProps(name)} {...props} />
+        {errors[name] && <span className="error" id={name + '-error'}>{errors[name]}</span>}
       </div>
     )
   }
@@ -86,8 +98,9 @@ export default function Register() {
     return (
       <div className="field">
         <label htmlFor={name}>{label}</label>
-        <PasswordInput id={name} name={name} value={form[name]} onChange={handleChange} autoComplete="new-password" />
-        {errors[name] ? <span className="error">{errors[name]}</span> : hint && <small>{hint}</small>}
+        <PasswordInput id={name} name={name} value={form[name]} onChange={handleChange} autoComplete="new-password"
+          {...errorProps(name)} />
+        {errors[name] ? <span className="error" id={name + '-error'}>{errors[name]}</span> : hint && <small>{hint}</small>}
       </div>
     )
   }
@@ -98,7 +111,6 @@ export default function Register() {
       <div className="card form-card">
         <h2>Registracija</h2>
         <p className="form-intro">Napravite nalog da ocenjujete lokacije i delite iskustva sa pecanja.</p>
-        {serverError && <div className="alert alert-error">{serverError}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
           <fieldset>
@@ -120,13 +132,13 @@ export default function Register() {
               {field('birth_date', 'Datum rođenja', { type: 'date', max: todayISO() })}
               <div className="field">
                 <label htmlFor="gender">Pol</label>
-                <select id="gender" name="gender" value={form.gender} onChange={handleChange}>
+                <select id="gender" name="gender" value={form.gender} onChange={handleChange} {...errorProps('gender')}>
                   <option value="">Izaberite pol</option>
                   {Object.entries(GENDERS).map(([value, label]) => (
                     <option key={value} value={value}>{label}</option>
                   ))}
                 </select>
-                {errors.gender && <span className="error">{errors.gender}</span>}
+                {errors.gender && <span className="error" id="gender-error">{errors.gender}</span>}
               </div>
             </div>
           </fieldset>
@@ -140,8 +152,9 @@ export default function Register() {
             </div>
           </fieldset>
 
+          {serverError && <div className="alert alert-error" role="alert">{serverError}</div>}
           <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? 'Slanje...' : 'Registruj se'}
+            {submitting ? 'Slanje…' : 'Registruj se'}
           </button>
         </form>
 

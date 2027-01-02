@@ -4,6 +4,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Page from '../components/Page'
 import { ROLE_LABELS } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import { showToast } from '../utils/toast'
 import './users.css'
 
 export default function AdminUsers() {
@@ -12,7 +13,6 @@ export default function AdminUsers() {
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
   const dialog = useRef(null)
 
   useEffect(() => {
@@ -27,7 +27,6 @@ export default function AdminUsers() {
 
   function confirmDelete(account) {
     setError('')
-    setMessage('')
     setSelected(account)
     dialog.current.showModal()
   }
@@ -37,7 +36,7 @@ export default function AdminUsers() {
     try {
       await api.delete(`/admin/users/${selected.id}`)
       setUsers((list) => list.filter((account) => account.id !== selected.id))
-      setMessage(`Obrisan je nalog ${selected.email}.`)
+      showToast(`Obrisan je nalog ${selected.email}.`)
     } catch (err) {
       if (err.response?.status === 404) {
         setUsers((list) => list.filter((account) => account.id !== selected.id))
@@ -52,7 +51,6 @@ export default function AdminUsers() {
   return (
     <Page title="Korisnici platforme">
       {error && <div className="alert alert-error" role="alert">{error}</div>}
-      {message && <div className="alert alert-success" role="status">{message}</div>}
       {!users && !error && <p className="card" role="status">Učitavanje korisnika…</p>}
       {users && (
         <div className="card user-list">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import api, { API_URL, TOKEN_KEY, errorMessage } from '../api/client'
 import Empty from '../components/Empty'
 import Page from '../components/Page'
+import { showToast } from '../utils/toast'
 import './users.css'
 
 const STATUS_LABELS = {
@@ -13,7 +14,8 @@ const STATUS_LABELS = {
 function RequestCard({ item, onDecision }) {
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  // Radnja koja je u toku: 'approve', 'reject' ili null
+  const [busy, setBusy] = useState(null)
 
   async function decide(action) {
     setError('')
@@ -24,7 +26,7 @@ function RequestCard({ item, onDecision }) {
       return
     }
 
-    setBusy(true)
+    setBusy(action)
 
     try {
       const body = action === 'reject'
@@ -37,10 +39,11 @@ function RequestCard({ item, onDecision }) {
       )
 
       onDecision(data)
+      showToast(action === 'approve' ? 'Zahtev je odobren.' : 'Zahtev je odbijen.')
     } catch (err) {
       setError(errorMessage(err))
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -78,28 +81,28 @@ function RequestCard({ item, onDecision }) {
               value={reason}
               maxLength={2000}
               onChange={(event) => setReason(event.target.value)}
-              disabled={busy}
+              disabled={Boolean(busy)}
             />
           </div>
 
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
 
           <div className="row">
             <button
               type="button"
               className="btn"
-              disabled={busy}
+              disabled={Boolean(busy)}
               onClick={() => decide('approve')}
             >
-              Odobri
+              {busy === 'approve' ? 'Čuvanje…' : 'Odobri'}
             </button>
 
             <button
               type="submit"
               className="btn secondary"
-              disabled={busy}
+              disabled={Boolean(busy)}
             >
-              Odbij
+              {busy === 'reject' ? 'Čuvanje…' : 'Odbij'}
             </button>
           </div>
         </form>

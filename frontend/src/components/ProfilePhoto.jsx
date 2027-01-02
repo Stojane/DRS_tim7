@@ -51,6 +51,7 @@ export default function ProfilePhoto({ user }) {
       setSaved(true)
       setPhoto(URL.createObjectURL(file))
       if (!user.has_profile_image) await refreshUser()
+      showToast('Slika je sačuvana.')
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -87,8 +88,7 @@ export default function ProfilePhoto({ user }) {
         <button type="button" className="text-button" disabled={uploading} onClick={remove}>Ukloni sliku</button>
       )}
       <small>JPG ili PNG do 5 MB</small>
-      {error ? <span role="alert" className="error">{error}</span>
-        : saved && !uploading && <span role="status">Slika je sačuvana.</span>}
+      {error && <span role="alert" className="error">{error}</span>}
     </div>
   )
 }

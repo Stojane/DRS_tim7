@@ -113,10 +113,12 @@ form .password input { padding-right: 5.2rem; }
 form textarea { min-height: 96px; resize: vertical; }
 form :is(input, select, textarea):hover { border-color: #8890a5; }
 form :is(input, select, textarea):focus { outline: 3px solid #0f346033; outline-offset: 0; border-color: var(--slate); }
+form :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger); }
 form input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-color: var(--slate); }
 /* Pravo polje je sakriveno, ali ostaje dostupno sa tastature. */
 .file-input { position: relative; display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
 .file-input input { position: absolute; width: 1px; min-height: 0; height: 1px; padding: 0; opacity: 0; }
+.file-input input[aria-invalid="true"] + .btn { border-color: var(--danger); }
 .file-input input:focus-visible + .btn { outline: 3px solid var(--coral); outline-offset: 2px; }
 .file-input .btn { flex: none; margin: 0; font-size: 1rem; }
 .file-input span { min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
@@ -125,7 +127,7 @@ form input[type="checkbox"] { width: 20px; min-height: 20px; margin: 0; accent-c
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 1.2rem; border: 1px solid transparent; border-radius: 8px; background: var(--slate); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 0.15s, transform 0.12s ease-out; }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:hover:not(:disabled) { background: #0a2547; }
-.btn:disabled { opacity: 0.55; cursor: default; }
+.btn:is(:disabled, [aria-disabled="true"]) { opacity: 0.55; cursor: default; }
 .btn.accent { background: var(--coral-dark); }
 .btn.accent:hover { background: #b8243f; }
 .btn.secondary { background: #fff; color: var(--slate); border-color: #a9b6c9; }
@@ -203,6 +205,7 @@ dialog::backdrop { background: #1a1a2eb3; }
 dialog[open] { animation: dialog 0.18s ease-out; }
 @keyframes dialog { from { transform: scale(0.97); opacity: 0; } }
 .photo-button { display: block; width: fit-content; max-width: 100%; padding: 0; overflow: hidden; border: 0; background: none; cursor: zoom-in; }
+.photo-button:focus-visible { outline-offset: -3px; }
 .photo-button img { display: block; }
 .photo-dialog { width: fit-content; max-width: 96vw; max-height: 96vh; padding: 0; overflow: hidden; background: var(--navy); cursor: zoom-out; }
 .photo-dialog img { display: block; max-width: 96vw; max-height: 92vh; }

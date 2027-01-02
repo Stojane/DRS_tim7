@@ -17,7 +17,7 @@
   cursor: pointer;
 }
 .rating-stars button:is(:hover, :focus-visible) { background: #fdeaee; }
-.rating-stars button:disabled { cursor: wait; }
+.rating-stars button[aria-disabled="true"] { cursor: wait; }
 
 .comments { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2.5rem; align-items: start; }
 .comments > :is(h2, .error, .comment-form) { grid-column: 1; }

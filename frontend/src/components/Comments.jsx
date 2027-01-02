@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import { showErrors } from '../utils/formErrors'
 import { formatDate } from '../utils/time'
 import { showToast } from '../utils/toast'
 import ConfirmDialog from './ConfirmDialog'
@@ -69,6 +70,7 @@ export default function Comments({ locationId }) {
 
   async function submit(event) {
     event.preventDefault()
+    const form = event.currentTarget
     setError('')
 
     const invalid = {}
@@ -89,7 +91,7 @@ export default function Comments({ locationId }) {
       invalid.image = 'Izaberite JPG ili PNG sliku do 5 MB.'
     }
 
-    setErrors(invalid)
+    showErrors(form, () => setErrors(invalid))
     if (Object.keys(invalid).length) return
 
     setSaving(true)
@@ -111,11 +113,18 @@ export default function Comments({ locationId }) {
       setImage(null)
       if (fileInput.current) fileInput.current.value = ''
     } catch (err) {
-      setErrors(err.response?.data?.errors || {})
-      setError(errorMessage(err))
+      showErrors(form, () => {
+        setErrors(err.response?.data?.errors || {})
+        setError(errorMessage(err))
+      })
     } finally {
       setSaving(false)
     }
+  }
+
+  // Greška nestaje čim korisnik krene da ispravlja polje.
+  function clearError(name) {
+    setErrors((current) => ({ ...current, [name]: undefined }))
   }
 
   function askDelete(item) {
@@ -153,9 +162,11 @@ export default function Comments({ locationId }) {
               id="comment-title"
               value={title}
               maxLength={150}
-              onChange={(event) => setTitle(event.target.value)}
+              aria-invalid={Boolean(errors.title)}
+              aria-describedby={errors.title ? 'comment-title-error' : undefined}
+              onChange={(event) => { setTitle(event.target.value); clearError('title') }}
             />
-            {errors.title && <span className="error">{errors.title}</span>}
+            {errors.title && <span className="error" id="comment-title-error">{errors.title}</span>}
           </div>
 
           <div className="field">
@@ -164,19 +175,22 @@ export default function Comments({ locationId }) {
               id="comment-text"
               value={text}
               maxLength={10000}
-              onChange={(event) => setText(event.target.value)}
+              aria-invalid={Boolean(errors.text)}
+              aria-describedby={errors.text ? 'comment-text-error' : undefined}
+              onChange={(event) => { setText(event.target.value); clearError('text') }}
             />
-            {errors.text && <span className="error">{errors.text}</span>}
+            {errors.text && <span className="error" id="comment-text-error">{errors.text}</span>}
           </div>
 
           <div className="field">
             <label htmlFor="comment-image">Slika ulova (opciono)</label>
-            <FileInput id="comment-image" ref={fileInput} file={image} onChange={setImage} />
-            {errors.image && <span className="error">{errors.image}</span>}
+            <FileInput id="comment-image" ref={fileInput} file={image} invalid={Boolean(errors.image)}
+              onChange={(file) => { setImage(file); clearError('image') }} />
+            {errors.image && <span className="error" id="comment-image-error">{errors.image}</span>}
           </div>
 
           <button className="btn" type="submit" disabled={saving || !items}>
-            {saving ? 'Slanje...' : 'Dodaj komentar'}
+            {saving ? 'Slanje…' : 'Dodaj komentar'}
           </button>
         </form>
       )}

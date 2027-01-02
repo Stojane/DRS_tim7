@@ -5,7 +5,9 @@ import Page from '../components/Page'
 import ProfilePhoto from '../components/ProfilePhoto'
 import { GENDERS, ROLE_LABELS, ROLES } from '../constants'
 import { useAuth } from '../context/AuthContext'
+import { showErrors } from '../utils/formErrors'
 import { formatDate } from '../utils/time'
+import { showToast } from '../utils/toast'
 import { todayISO, validateProfileFields } from '../utils/validation'
 import './users.css'
 
@@ -19,7 +21,6 @@ export default function Profile() {
   const [form, setForm] = useState(() => profileFields(user))
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const changed = Object.keys(form).some((key) => form[key] !== user[key])
 
@@ -28,30 +29,32 @@ export default function Profile() {
     setForm({ ...form, [name]: value })
     setErrors({ ...errors, [name]: undefined })
     setError('')
-    setSaved(false)
   }
 
   function cancel() {
     setForm(profileFields(user))
     setErrors({})
     setError('')
-    setSaved(false)
   }
 
   async function save(event) {
     event.preventDefault()
+    const formElement = event.currentTarget
     const invalid = validateProfileFields(form)
-    setErrors(invalid)
+    showErrors(formElement, () => setErrors(invalid))
     if (Object.keys(invalid).length) return
     setSaving(true)
     try {
       const { data } = await api.put('/users/me', form)
       setForm(profileFields(data))
       await refreshUser()
-      setSaved(true)
+      showToast('Izmene su sačuvane.')
     } catch (err) {
-      setErrors(err.response?.data?.errors || {})
-      setError(errorMessage(err))
+      showErrors(formElement, () => {
+        setErrors(err.response?.data?.errors || {})
+        setError(errorMessage(err))
+        setSaving(false) // polja moraju biti otključana da bi primila fokus
+      })
     } finally {
       setSaving(false)
     }
@@ -107,7 +110,6 @@ export default function Profile() {
             </div>
           </fieldset>
           {error && <div className="alert alert-error" role="alert">{error}</div>}
-          {saved && <div className="alert alert-success" role="status">Izmene su sačuvane.</div>}
           <div className="user-actions">
             {changed && <button className="btn secondary" type="button" onClick={cancel} disabled={saving}>Odustani</button>}
             <button className="btn" type="submit" disabled={saving || !changed}>

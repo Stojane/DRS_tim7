@@ -5,6 +5,7 @@ import FileInput from '../components/FileInput'
 import Page from '../components/Page'
 import { useAuth } from '../context/AuthContext'
 import { DIFFICULTY_LABELS, locationImageUrl, validateLocationForm, WATER_TYPES } from '../utils/locations'
+import { showErrors } from '../utils/formErrors'
 import { showToast } from '../utils/toast'
 import './locations.css'
 
@@ -102,6 +103,7 @@ export default function LocationForm() {
 
   async function save(event) {
     event.preventDefault()
+    const formElement = event.currentTarget
 
     const { values, errors: invalid } = validateLocationForm(form)
 
@@ -117,7 +119,7 @@ export default function LocationForm() {
       invalid.image = 'Slika može imati najviše 5 MB.'
     }
 
-    setErrors(invalid)
+    showErrors(formElement, () => setErrors(invalid))
 
     if (Object.keys(invalid).length) return
 
@@ -137,35 +139,39 @@ export default function LocationForm() {
       showToast(id ? 'Izmene su sačuvane.' : 'Lokacija je dodata.')
       navigate(`/locations/${data.id}`)
     } catch (err) {
-      setErrors(err.response?.data?.errors || {})
-      setError(errorMessage(err))
+      showErrors(formElement, () => {
+        setErrors(err.response?.data?.errors || {})
+        setError(errorMessage(err))
+      })
     } finally {
       setSaving(false)
     }
   }
 
   function field(name, label, options = {}) {
+    const props = {
+      id: name, name, value: form[name], onChange: change,
+      'aria-invalid': Boolean(errors[name]),
+      'aria-describedby': errors[name] ? name + '-error' : undefined,
+    }
     return (
       <div className="field">
         <label htmlFor={name}>{label}</label>
 
         {name === 'difficulty' ? (
-          <select id={name} name={name}
-            value={form[name]} onChange={change}>
+          <select {...props}>
             <option value="">Izaberite težinu</option>
             {Object.entries(DIFFICULTY_LABELS).map(([value, text]) => (
               <option key={value} value={value}>{text}</option>
             ))}
           </select>
         ) : ['equipment_bait', 'technique'].includes(name) ? (
-          <textarea id={name} name={name} rows={4}
-            value={form[name]} onChange={change} />
+          <textarea {...props} rows={4} />
         ) : (
-          <input id={name} name={name}
-            value={form[name]} onChange={change} {...options} />
+          <input {...props} {...options} />
         )}
 
-        {errors[name] && <span className="error">{errors[name]}</span>}
+        {errors[name] && <span className="error" id={name + '-error'}>{errors[name]}</span>}
       </div>
     )
   }
@@ -247,7 +253,7 @@ export default function LocationForm() {
               : <div className="image-empty">Ovde će se videti slika</div>}
             <div className="field">
               <label htmlFor="image">Slika lokacije (JPG/PNG, do 5 MB)</label>
-              <FileInput id="image" file={image} onChange={file => {
+              <FileInput id="image" file={image} invalid={Boolean(errors.image)} onChange={file => {
                 setImage(file)
                 setPreview(file && URL.createObjectURL(file))
                 setErrors(previous => ({ ...previous, image: undefined }))
@@ -255,7 +261,7 @@ export default function LocationForm() {
               {hasImage && !image && (
                 <small className="muted">Ako ne izaberete novu, ostaje postojeća slika.</small>
               )}
-              {errors.image && <span className="error">{errors.image}</span>}
+              {errors.image && <span className="error" id="image-error">{errors.image}</span>}
             </div>
           </div>
 
@@ -275,12 +281,12 @@ export default function LocationForm() {
           </div>
         </fieldset>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
 
         <div className="user-actions">
           <Link className="btn secondary" to={back.to}>Odustani</Link>
           <button className="btn" type="submit" disabled={saving}>
-            {saving ? 'Čuvanje...' : 'Sačuvaj'}
+            {saving ? 'Čuvanje…' : 'Sačuvaj'}
           </button>
         </div>
       </form>

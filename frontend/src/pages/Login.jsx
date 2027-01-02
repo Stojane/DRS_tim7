@@ -5,6 +5,7 @@ import { errorMessage } from '../api/client'
 import PasswordInput from '../components/PasswordInput'
 import Scene from '../components/Scene'
 import { useAuth } from '../context/AuthContext'
+import { showErrors } from '../utils/formErrors'
 import { validateEmail } from '../utils/validation'
 
 export default function Login() {
@@ -25,13 +26,14 @@ export default function Login() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    const form = e.currentTarget
     setServerError('')
 
     const errs = {}
     const emailError = validateEmail(email)
     if (emailError) errs.email = emailError
     if (!password) errs.password = 'Lozinka je obavezno polje.'
-    setErrors(errs)
+    showErrors(form, () => setErrors(errs))
     if (Object.keys(errs).length > 0) return
 
     setSubmitting(true)
@@ -43,6 +45,7 @@ export default function Login() {
       setErrors(err.response?.data?.errors || {})
       setServerError(errorMessage(err))
       setPassword('')
+      form.elements.password.focus()
     } finally {
       setSubmitting(false)
     }
@@ -57,7 +60,7 @@ export default function Login() {
         {registered && !serverError && (
           <div className="alert alert-success">Registracija je uspešna. Sada se možete prijaviti.</div>
         )}
-        {serverError && <div className="alert alert-error">{serverError}</div>}
+        {serverError && <div className="alert alert-error" role="alert">{serverError}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="field">
@@ -67,9 +70,11 @@ export default function Login() {
               type="email"
               autoComplete="email"
               value={email}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'email-error' : undefined}
               onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: undefined })) }}
             />
-            {errors.email && <span className="error">{errors.email}</span>}
+            {errors.email && <span className="error" id="email-error">{errors.email}</span>}
           </div>
           <div className="field">
             <label htmlFor="password">Lozinka</label>
@@ -77,13 +82,15 @@ export default function Login() {
               id="password"
               autoComplete="current-password"
               value={password}
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : undefined}
               onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: undefined })) }}
             />
-            {errors.password && <span className="error">{errors.password}</span>}
+            {errors.password && <span className="error" id="password-error">{errors.password}</span>}
           </div>
 
           <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? 'Prijava...' : 'Prijavi se'}
+            {submitting ? 'Prijava…' : 'Prijavi se'}
           </button>
         </form>
 

@@ -10,6 +10,7 @@ export default function FavoriteButton({ location, onRemove }) {
   const [error, setError] = useState('')
 
   async function toggle() {
+    if (saving) return
     setSaving(true)
     setError('')
     const url = `/locations/${location.id}/favorite`
@@ -25,9 +26,10 @@ export default function FavoriteButton({ location, onRemove }) {
     }
   }
 
+  // aria-disabled umesto disabled: isključeno dugme bi izgubilo fokus tastature.
   return (
     <div className="favorite-action">
-      <button className={favorite ? 'btn secondary' : 'btn'} type="button" onClick={toggle} disabled={saving}>
+      <button className={favorite ? 'btn secondary' : 'btn'} type="button" onClick={toggle} aria-disabled={saving}>
         <Icon name="heart" filled={favorite} />
         {favorite ? 'Ukloni iz omiljenih' : 'Dodaj u omiljene'}
       </button>

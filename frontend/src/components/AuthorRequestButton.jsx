@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api, { errorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { showToast } from '../utils/toast'
 
 export default function AuthorRequestButton() {
   const { refreshUser } = useAuth()
@@ -43,6 +44,7 @@ export default function AuthorRequestButton() {
     try {
       const { data } = await api.post('/author-requests')
       setItem(data)
+      showToast('Zahtev je poslat.')
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -54,7 +56,7 @@ export default function AuthorRequestButton() {
 
   return (
     <div>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
       {item?.status === 'PENDING' ? (
         <p>Zahtev za ulogu autora je na čekanju.</p>
@@ -75,7 +77,7 @@ export default function AuthorRequestButton() {
             disabled={sending}
             onClick={sendRequest}
           >
-            {sending ? 'Slanje...' : 'Postani autor'}
+            {sending ? 'Slanje…' : 'Postani autor'}
           </button>
         </>
       )}

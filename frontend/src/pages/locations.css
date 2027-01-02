@@ -104,7 +104,9 @@
 }
 
 .location-card-main { display: block; color: inherit; text-decoration: none; }
-.location-card-main:focus-visible { outline-offset: -3px; }
+/* Kartica seče sve što viri iz nje, pa okvir fokusa dobija cela kartica. */
+.location-card > a:focus-visible { outline: none; }
+.location-card:has(> a:focus-visible) { outline: 3px solid var(--coral); outline-offset: 2px; }
 .location-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin: auto 1.35rem 0; padding: 0.9rem 0; border-top: 1px solid var(--line); }
 /* Na užim karticama podaci stoje dva po dva, da poslednji ne ostane sam u redu. */
 .home-section .location-meta { display: grid; grid-template-columns: max-content auto; justify-content: start; gap: 0.4rem 1.5rem; }
